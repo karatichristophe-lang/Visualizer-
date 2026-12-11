@@ -31,7 +31,7 @@ export const Settings = {
     STARLING_COHESION_FORCE: 0.08, // Force applied to move towards the center of the group
     STARLING_COHESION_FORCE_SCALAR: 0.001, // Scalar to multiply the distance to the center of the group when calculating the cohesion force
     STARLING_EAT_DISTANCE: 8, // Distance within which a starling can eat an insect
-    STARLING_EAT_ANIMATION_ENABLED: true, // Whether to show an animation when a starling eats an insect
+    STARLING_EAT_ANIMATION_ENABLED: false, // Whether to show an animation when a starling eats an insect
 
     STARLING_GROUP_MERGE_DISTANCE: 50, // Distance within which two starling groups will merge
     STARLING_GROUP_DEADZONE_RADIUS_PERCENTAGE: 0.4, // Percentage of the group's radius that defines the deadzone for cohesion
