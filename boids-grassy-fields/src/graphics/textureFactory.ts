@@ -1,5 +1,19 @@
-import { Renderer, Texture, TextureSource, Graphics, FillGradient } from "pixi.js";
+import { Renderer, Texture, TextureSource, Graphics, FillGradient, Assets } from "pixi.js";
 import { Theme } from "./colorTheme";
+
+export async function getStarlingTextures(): Promise<Texture<TextureSource<any>>[]> {
+    const paths = [
+        '/assets/starling_new_1.png',
+        '/assets/starling_new_2.png',
+        '/assets/starling_new_3.png',
+        '/assets/starling_new_4.png',
+        '/assets/starling_new_5.png',
+        '/assets/starling_new_6.png',
+    ];
+    const loadedMap = await Assets.load<Texture>(paths);
+    const textures: Texture[] = paths.map((path) => loadedMap[path]);
+    return textures;
+}
 
 export function createStarlingTexture(renderer: Renderer): Texture<TextureSource<any>> {
   // Create starling texture

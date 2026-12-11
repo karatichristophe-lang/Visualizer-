@@ -1,5 +1,4 @@
 import * as PIXI from 'pixi.js';
-import { Settings } from '../settings';
 import { Vector } from '../auxilliary files/vector';
 import { Theme } from './colorTheme';
 
@@ -7,7 +6,7 @@ export class StarlingSpriteContainer {
     public container: PIXI.Container;
 
     constructor(
-        texture: PIXI.Texture<PIXI.TextureSource<any>>,
+        textures: PIXI.Texture<PIXI.TextureSource<any>>[],
         shimmerTexture: PIXI.Texture<PIXI.TextureSource<any>>,
         position: Vector,
         velocity: Vector
@@ -18,9 +17,12 @@ export class StarlingSpriteContainer {
         // container.scale.set(Settings.STARLING_SIZE_SCALE); // Scale down the sprite for better visibility
         container.rotation = Math.atan2(velocity.y, velocity.x);
 
-        const sprite = new PIXI.Sprite(texture);
-        sprite.anchor.set(0.5); // Set the anchor to the center of the sprite for proper rotation
-        sprite.label = "mainSprite"
+        const animatedSprite = new PIXI.AnimatedSprite(textures);
+        animatedSprite.animationSpeed = 0.2;
+        animatedSprite.anchor.set(0.5); // Set the anchor to the center of the sprite for proper rotation
+        animatedSprite.label = "mainSprite"
+        animatedSprite.rotation = Math.PI / 2;
+        animatedSprite.play();
 
         const shimmerSprite = new PIXI.Sprite(shimmerTexture);
         shimmerSprite.anchor.set(0.5);
@@ -28,12 +30,12 @@ export class StarlingSpriteContainer {
         shimmerSprite.tint = Theme.insectBlink;
         shimmerSprite.label = "shimmer"
 
-        const maskSprite = new PIXI.Sprite(texture);
+        const maskSprite = new PIXI.Sprite(textures[0]);
         maskSprite.tint = Theme.white;
         maskSprite.anchor.set(0.5);
         shimmerSprite.mask = maskSprite;
 
-        container.addChild(sprite);
+        container.addChild(animatedSprite);
         container.addChild(maskSprite);
         container.addChild(shimmerSprite);
         this.container = container;

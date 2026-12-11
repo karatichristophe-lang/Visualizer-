@@ -36,7 +36,7 @@ export class Starling {
     private loggingEnabled: boolean = false; // Flag to enable or disable logging
 
     constructor(
-        texture: PIXI.Texture<PIXI.TextureSource<any>>,
+        textures: PIXI.Texture<PIXI.TextureSource<any>>[],
         shimmerTexture: PIXI.Texture<PIXI.TextureSource<any>>,
         x: number,
         y: number,
@@ -55,7 +55,7 @@ export class Starling {
         this.acceleration = zeroVector();
 
         // Sprite graphics      
-        this.spriteContainer = new StarlingSpriteContainer(texture, shimmerTexture, this.position, this.velocity);
+        this.spriteContainer = new StarlingSpriteContainer(textures, shimmerTexture, this.position, this.velocity);
     }
 
 
