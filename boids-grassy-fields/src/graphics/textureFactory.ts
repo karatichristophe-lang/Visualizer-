@@ -15,6 +15,11 @@ export async function getStarlingTextures(): Promise<Texture<TextureSource<any>>
     return textures;
 }
 
+export async function getGridTileTexture(): Promise<Texture<TextureSource<any>>> {
+    const path = '/assets/tile_small.png';
+    return await Assets.load<Texture>(path);
+}
+
 export function createStarlingTexture(renderer: Renderer): Texture<TextureSource<any>> {
   // Create starling texture
   const starlingGraphics = new Graphics()

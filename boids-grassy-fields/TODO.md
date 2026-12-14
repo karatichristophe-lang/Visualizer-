@@ -42,8 +42,13 @@
 - [x] Make insects fade out before dying
 - [x] Make insects move towards other blinking insects
 
-## Sound
-- [] Find a sound for starlings
+## Shockwave
+
+- [x] create grid
+- [x] show grid in debug
+- [x] add sprite for each tile
+- [x] add better sprite for each tile 
+- [] create shockwave on click
 
 ## Other
 - [x] Add debug mode

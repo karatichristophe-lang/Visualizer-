@@ -3,7 +3,7 @@ import { Vector, randomVector, zeroVector, vectorDistance, vectorSub } from '../
 import { DebugTheme, Theme } from '../graphics/colorTheme';
 import { Settings } from '../settings';
 import { TickLogger } from '../auxilliary files/tickLogger';
-import { InsectGrid } from './insectGrid';
+import { Grid } from './grid';
 import { Insect } from './insect';
 import { StarlingSpriteContainer } from '../graphics/starlingSpriteContainer';
 
@@ -207,7 +207,7 @@ export class Starling {
         this.acceleration = zeroVector(); // Reset acceleration
     }
 
-    public eatInsects(insectGrid: InsectGrid) {
+    public eatInsects(insectGrid: Grid) {
         const { col, row } = insectGrid.getCoordinate(this.position);
         const insects: Insect[] = [];
 

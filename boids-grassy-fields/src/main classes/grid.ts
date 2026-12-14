@@ -1,23 +1,40 @@
+import * as PIXI from 'pixi.js';
+
 import { Insect } from "./insect";
 import { Settings } from "../settings";
 import { Vector } from "../auxilliary files/vector";
-import { Graphics } from "pixi.js";
 import { DebugTheme } from "../graphics/colorTheme";
 
 const CELL_SIZE = Settings.INSECT_GRID_CELL_SIZE;
 
-export class InsectGrid {
-
-    private grid: Map<string, Insect[]>;
-    private debugGraphics: Graphics;
+export class Grid {
+    private insectGrid: Map<string, Insect[]>;
+    private debugGraphics: PIXI.Graphics;
     private windowWidth: number;
     private windowHeight: number;
 
-    constructor(debugGraphics: Graphics, windowWidth: number, windowHeight: number) {
-        this.grid = new Map<string, Insect[]>();
+    public tileContainer: PIXI.Container;
+
+    constructor(tileTexture: PIXI.Texture<PIXI.TextureSource<any>>, windowWidth: number, windowHeight: number, debugGraphics: PIXI.Graphics,) {
+        this.insectGrid = new Map<string, Insect[]>();
+        this.tileContainer = new PIXI.Container();
         this.debugGraphics = debugGraphics;
         this.windowWidth = windowWidth;
         this.windowHeight = windowHeight;
+
+        for (let x = 0; x < windowWidth; x += CELL_SIZE) {
+            for (let y = 0; y < windowHeight; y += CELL_SIZE) {
+                const tile = new PIXI.Sprite(tileTexture);
+                tile.x = x;
+                tile.y = y;
+        
+                this.tileContainer.addChild(tile);
+            }
+        }
+    }
+
+    public resetGrid() {
+        this.insectGrid.clear();
     }
 
     public addInsect(insect: Insect) {
@@ -25,10 +42,10 @@ export class InsectGrid {
         const row = Math.floor(insect.position.y / CELL_SIZE);
         const key = this.getKey(col, row);
 
-        let bucket = this.grid.get(key);
+        let bucket = this.insectGrid.get(key);
         if (!bucket) {
             bucket = [];
-            this.grid.set(key, bucket);
+            this.insectGrid.set(key, bucket);
         }
         bucket.push(insect);
     }
@@ -51,12 +68,12 @@ export class InsectGrid {
 
     public getBucket(position: Vector | string): Insect[] | undefined {
         const key = typeof position === "string" ? position : this.getKeyFromVector(position);
-        return this.grid.get(key);
+        return this.insectGrid.get(key);
     }
 
     public getAllInsects(): number {
         let count = 0;
-        for (const bucket of this.grid.values()) {
+        for (const bucket of this.insectGrid.values()) {
             count += bucket.length;
         }
         return count;

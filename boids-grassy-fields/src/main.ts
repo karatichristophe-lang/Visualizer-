@@ -1,7 +1,7 @@
 import { Application, Graphics, Assets } from "pixi.js";
 import { Starling } from "./main classes/starling";
 import { Insect } from "./main classes/insect"
-import { createInsectTexture, createStarlingShimmerTexture, getStarlingTextures } from "./graphics/textureFactory";
+import { createInsectTexture, createStarlingShimmerTexture, getStarlingTextures, getGridTileTexture } from "./graphics/textureFactory";
 import { Theme } from "./graphics/colorTheme";
 import { Settings } from "./settings";
 import { Blink } from "./minor types/blink";
@@ -9,7 +9,7 @@ import { StarlingGroup } from "./main classes/starlingGroup";
 import { Vector, vectorDistance } from "./auxilliary files/vector";
 import { randomPosOutsideRectangle } from "./auxilliary files/helperFunctions";
 import { TickLogger } from "./auxilliary files/tickLogger";
-import { InsectGrid } from "./main classes/insectGrid";
+import { Grid } from "./main classes/grid";
 
 (async () => {
   // Create a new application
@@ -17,7 +17,6 @@ import { InsectGrid } from "./main classes/insectGrid";
 
   // Initialize the application
   await app.init({
-    background: Theme.background,
     resizeTo: window,
     antialias: true, // attempt to smooth edges
   });
@@ -35,6 +34,7 @@ import { InsectGrid } from "./main classes/insectGrid";
   const starlingTextures = await getStarlingTextures();
   const starlingShimmerTexture = createStarlingShimmerTexture(app.renderer);
   const insectTexture = createInsectTexture(app.renderer);
+  const tileTexture = await getGridTileTexture();
 
   // Initialize arrays
   const starlings: Starling[] = [];
@@ -44,6 +44,9 @@ import { InsectGrid } from "./main classes/insectGrid";
 
   const debugGraphics = new Graphics();
   app.stage.addChild(debugGraphics);
+
+  const grid = new Grid(tileTexture, app.screen.width, app.screen.height, debugGraphics);
+  app.stage.addChild(grid.tileContainer);
 
   let debugMode = false;
   // Toggle debug mode on 'd' key press
@@ -86,7 +89,7 @@ import { InsectGrid } from "./main classes/insectGrid";
 
     tl.tick();
 
-    const insectGrid = new InsectGrid(debugGraphics, app.screen.width, app.screen.height);
+    grid.resetGrid(); // Clear the grid at the start of each tick
 
     // add insects at a regular interval
     insectTicker++;
@@ -109,12 +112,12 @@ import { InsectGrid } from "./main classes/insectGrid";
     for (const insect of insects) {
       if (!insect.getIsDead()) {
         insect.update(blinks);
-        insectGrid.addInsect(insect);
+        grid.addInsect(insect);
       }
     }
 
     if (debugMode) {
-      insectGrid.drawDebug();
+      grid.drawDebug();
     }
 
     // create new insects from duplication, and remove dead insects
@@ -165,7 +168,7 @@ import { InsectGrid } from "./main classes/insectGrid";
           starling.drawDebug();
         }
         starling.steer(starlings, groupVelocity, groupCenter, groupRadius);
-        starling.eatInsects(insectGrid);
+        starling.eatInsects(grid);
       }
     }
   });
