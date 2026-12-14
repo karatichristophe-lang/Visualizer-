@@ -144,6 +144,7 @@ const STARLING_LAYER = 4;
       else if (insect.wantsToDuplicate()) {
         const insect = new Insect(insectTexture, insects[i].position.x, insects[i].position.y);
         insects.push(insect);
+        insect.sprite.zIndex = INSECT_LAYER;
         app.stage.addChild(insect.sprite);
       }
     }

@@ -4,7 +4,7 @@ export const Settings = {
     INSECT_LIFETIME_MAX: 3000, // maximum lifetime of an insect in ticks
     INSECT_SPEED: 0.05, // movespeed of an insect
     INSECT_CHANCE_TO_MOVE: 0.005, // chance for an insect to move randomly each tick
-    INSECT_CHANCE_TO_DUPLICATE: 0.0004, // chance for an insect to spawn a new insect each tick
+    INSECT_CHANCE_TO_DUPLICATE: 0.0005, // chance for an insect to spawn a new insect each tick
     INSECT_CHANCE_TO_BLINK: 0.0005, // chance for an insect to blink each tick
     INSECT_BLINK_COOLDOWN: 300, // cooldown period after an insect blinks before it can blink again, in ticks
     INSECT_BLINK_SPREAD_DISTANCE: 25, // distance within which other insects can see a blink and react to it
