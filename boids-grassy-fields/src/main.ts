@@ -1,4 +1,4 @@
-import { Application, Graphics } from "pixi.js";
+import { Application, Graphics, TextureStyle } from "pixi.js";
 import { Starling } from "./main classes/starling";
 import { Insect } from "./main classes/insect"
 import { createInsectTexture, createStarlingShimmerTexture, getStarlingTextures, getGridTileTexture } from "./graphics/textureFactory";
@@ -33,6 +33,8 @@ const STARLING_LAYER = 4;
   app.stage.eventMode = 'static';
   app.stage.hitArea = app.screen;
   app.stage.sortableChildren = true; // Enable sorting of children based on zIndex
+
+  TextureStyle.defaultOptions.scaleMode = 'nearest';
 
   const tl = new TickLogger(120, true); // Log every 120 ticks
 
