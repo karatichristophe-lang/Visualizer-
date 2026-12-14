@@ -12,7 +12,7 @@ export const Settings = {
     INSECT_BLINK_REACTION_TIME: 20, // time in ticks it takes for another insect to be able to react to a blink after it has been created
     INSECT_DYING_TIME: 300, // time in ticks for an insect to fade out and be removed after its lifetime ends
 
-    INSECT_GRID_CELL_SIZE: 25, // size of each cell in the insect grid for spatial partitioning
+    INSECT_GRID_CELL_SIZE: 32, // size of each cell in the insect grid for spatial partitioning
 
     STARLING_SPAWN_ON_CLICK: false, // Whether to spawn a starling when the user clicks
     STARLING_SPAWN_RANDOMLY: true, // Whether to spawn starlings randomly over time

@@ -1,15 +1,23 @@
 import { Insect } from "./insect";
 import { Settings } from "../settings";
 import { Vector } from "../auxilliary files/vector";
+import { Graphics } from "pixi.js";
+import { DebugTheme } from "../graphics/colorTheme";
 
 const CELL_SIZE = Settings.INSECT_GRID_CELL_SIZE;
 
 export class InsectGrid {
 
     private grid: Map<string, Insect[]>;
+    private debugGraphics: Graphics;
+    private windowWidth: number;
+    private windowHeight: number;
 
-    constructor() {
+    constructor(debugGraphics: Graphics, windowWidth: number, windowHeight: number) {
         this.grid = new Map<string, Insect[]>();
+        this.debugGraphics = debugGraphics;
+        this.windowWidth = windowWidth;
+        this.windowHeight = windowHeight;
     }
 
     public addInsect(insect: Insect) {
@@ -52,5 +60,20 @@ export class InsectGrid {
             count += bucket.length;
         }
         return count;
+    }
+
+    // draws the grid for debugging purposes
+    public drawDebug() {
+        if (!this.debugGraphics) return;
+        this.debugGraphics.setStrokeStyle({ width: 2, color: DebugTheme.grid, alpha: 0.25 });
+        for (let x = 0; x < this.windowWidth; x += CELL_SIZE) {
+            this.debugGraphics.moveTo(x, 0);
+            this.debugGraphics.lineTo(x, this.windowHeight);
+        }
+        for (let y = 0; y < this.windowHeight; y += CELL_SIZE) {
+            this.debugGraphics.moveTo(0, y);
+            this.debugGraphics.lineTo(this.windowWidth, y);
+        }
+        this.debugGraphics.stroke();
     }
 }

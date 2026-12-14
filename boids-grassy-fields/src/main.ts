@@ -86,7 +86,7 @@ import { InsectGrid } from "./main classes/insectGrid";
 
     tl.tick();
 
-    const insectGrid = new InsectGrid();
+    const insectGrid = new InsectGrid(debugGraphics, app.screen.width, app.screen.height);
 
     // add insects at a regular interval
     insectTicker++;
@@ -111,6 +111,10 @@ import { InsectGrid } from "./main classes/insectGrid";
         insect.update(blinks);
         insectGrid.addInsect(insect);
       }
+    }
+
+    if (debugMode) {
+      insectGrid.drawDebug();
     }
 
     // create new insects from duplication, and remove dead insects
