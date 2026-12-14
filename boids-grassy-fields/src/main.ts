@@ -2,7 +2,6 @@ import { Application, Graphics, Assets } from "pixi.js";
 import { Starling } from "./main classes/starling";
 import { Insect } from "./main classes/insect"
 import { createInsectTexture, createStarlingShimmerTexture, getStarlingTextures, getGridTileTexture } from "./graphics/textureFactory";
-import { Theme } from "./graphics/colorTheme";
 import { Settings } from "./settings";
 import { Blink } from "./minor types/blink";
 import { StarlingGroup } from "./main classes/starlingGroup";
@@ -10,6 +9,12 @@ import { Vector, vectorDistance } from "./auxilliary files/vector";
 import { randomPosOutsideRectangle } from "./auxilliary files/helperFunctions";
 import { TickLogger } from "./auxilliary files/tickLogger";
 import { Grid } from "./main classes/grid";
+
+// rendering layers
+const BACKGROUND_LAYER = 1;
+const INSECT_LAYER = 2;
+const DEBUG_LAYER = 3;
+const STARLING_LAYER = 4;
 
 (async () => {
   // Create a new application
@@ -27,6 +32,7 @@ import { Grid } from "./main classes/grid";
   // Make the stage clickable
   app.stage.eventMode = 'static';
   app.stage.hitArea = app.screen;
+  app.stage.sortableChildren = true; // Enable sorting of children based on zIndex
 
   const tl = new TickLogger(120, true); // Log every 120 ticks
 
@@ -43,9 +49,11 @@ import { Grid } from "./main classes/grid";
   const starlingGroups: StarlingGroup[] = [];
 
   const debugGraphics = new Graphics();
+  debugGraphics.zIndex = DEBUG_LAYER;
   app.stage.addChild(debugGraphics);
 
   const grid = new Grid(tileTexture, app.screen.width, app.screen.height, debugGraphics);
+  grid.tileContainer.zIndex = BACKGROUND_LAYER;
   app.stage.addChild(grid.tileContainer);
 
   let debugMode = false;
@@ -77,6 +85,7 @@ import { Grid } from "./main classes/grid";
       console.log(`Created starling at (${event.x}, ${event.y}) with velocity (${starling.velocity.x.toFixed(2)}, ${starling.velocity.y.toFixed(2)})`);
       starlings.push(starling);
       starlingGroups.push(starlingGroup);
+      starling.spriteContainer.container.zIndex = STARLING_LAYER;
       app.stage.addChild(starling.spriteContainer.container);
     }
   });
@@ -97,6 +106,7 @@ import { Grid } from "./main classes/grid";
       insectTicker = 0;
       const insect = new Insect(insectTexture, Math.random() * app.screen.width, Math.random() * app.screen.height);
       insects.push(insect);
+      insect.sprite.zIndex = INSECT_LAYER;
       app.stage.addChild(insect.sprite);
     }
 
@@ -145,6 +155,7 @@ import { Grid } from "./main classes/grid";
         console.log(`Created starling at (${randomPos.x}, ${randomPos.y}) with velocity (${starling.velocity.x.toFixed(2)}, ${starling.velocity.y.toFixed(2)})`);
         starlings.push(starling);
         starlingGroups.push(starlingGroup);
+        starling.spriteContainer.container.zIndex = STARLING_LAYER;
         app.stage.addChild(starling.spriteContainer.container);
       }
     }
