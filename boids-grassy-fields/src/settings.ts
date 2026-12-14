@@ -14,7 +14,6 @@ export const Settings = {
 
     INSECT_GRID_CELL_SIZE: 32, // size of each cell in the insect grid for spatial partitioning
 
-    STARLING_SPAWN_ON_CLICK: false, // Whether to spawn a starling when the user clicks
     STARLING_SPAWN_RANDOMLY: true, // Whether to spawn starlings randomly over time
     STARLING_TICK_RATE: 1000, // Time between spawning new starlings
     STARLING_MAX_AMOUNT: 25, // Maximum number of starlings allowed on the screen
@@ -36,4 +35,13 @@ export const Settings = {
     STARLING_GROUP_MERGE_DISTANCE: 50, // Distance within which two starling groups will merge
     STARLING_GROUP_DEADZONE_RADIUS_PERCENTAGE: 0.4, // Percentage of the group's radius that defines the deadzone for cohesion
     STARLING_GROUP_MAX_SIZE: 10, // Maximum number of starlings in a group before it stops merging with other groups
+
+    SHOCKWAVE_COOLDOWN: 300, // Time in ticks before another shockwave can be created
 };
+
+export enum ClickMode {
+    LOGGING_TOGGLE,
+    STARLING_SPAWN,
+    SHOCKWAVE
+}
+export let currentClickMode: ClickMode = ClickMode.LOGGING_TOGGLE; // Change this to switch click behavior

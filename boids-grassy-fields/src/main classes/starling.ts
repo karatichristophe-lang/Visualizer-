@@ -214,7 +214,7 @@ export class Starling {
         for (let dCol = -1; dCol <= 1; dCol++) {
             for (let dRow = -1; dRow <= 1; dRow++) {
                 const key = insectGrid.getKey(col + dCol, row + dRow);
-                const bucket = insectGrid.getBucket(key);
+                const bucket = insectGrid.getInsectBucket(key);
                 if (bucket) {
                     insects.push(...bucket);
                 }

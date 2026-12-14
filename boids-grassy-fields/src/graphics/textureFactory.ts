@@ -1,5 +1,6 @@
 import { Renderer, Texture, TextureSource, Graphics, FillGradient, Assets } from "pixi.js";
 import { Theme } from "./colorTheme";
+import { Settings } from "../settings";
 
 export async function getStarlingTextures(): Promise<Texture<TextureSource<any>>[]> {
     const paths = [
@@ -16,6 +17,9 @@ export async function getStarlingTextures(): Promise<Texture<TextureSource<any>>
 }
 
 export async function getGridTileTexture(): Promise<Texture<TextureSource<any>>> {
+    if (Settings.INSECT_GRID_CELL_SIZE !== 32) {
+        throw new Error(`Currently, there is no tile sprite with size: ${Settings.INSECT_GRID_CELL_SIZE}`);
+    }
     const path = '/assets/tile_small.png';
     return await Assets.load<Texture>(path);
 }

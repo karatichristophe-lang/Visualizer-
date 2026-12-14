@@ -1,8 +1,8 @@
-import { Application, Graphics, Assets } from "pixi.js";
+import { Application, Graphics } from "pixi.js";
 import { Starling } from "./main classes/starling";
 import { Insect } from "./main classes/insect"
 import { createInsectTexture, createStarlingShimmerTexture, getStarlingTextures, getGridTileTexture } from "./graphics/textureFactory";
-import { Settings } from "./settings";
+import { ClickMode, Settings, currentClickMode } from "./settings";
 import { Blink } from "./minor types/blink";
 import { StarlingGroup } from "./main classes/starlingGroup";
 import { Vector, vectorDistance } from "./auxilliary files/vector";
@@ -68,17 +68,17 @@ const STARLING_LAYER = 4;
   app.stage.on('pointertap', (event) => {
     // Check if a starling was clicked
     const clickPos = new Vector(event.x, event.y);
-    const clickedStarling = starlings.find(
-      (s) => vectorDistance(clickPos, s.position) <= 25
-    );
-    // Toggle logging for the clicked starling if one was clicked, otherwise create a new starling
-    if (clickedStarling) {
-      clickedStarling.toggleLogging();
-      return; // Exit if a starling was clicked
+
+    if (currentClickMode === ClickMode.LOGGING_TOGGLE) {
+      const clickedStarling = starlings.find(
+        (s) => vectorDistance(clickPos, s.position) <= 25
+      );
+      // Toggle logging for the clicked starling if one was clicked, otherwise create a new starling
+      if (clickedStarling) {
+        clickedStarling.toggleLogging();
+      }
     }
-
-    if (Settings.STARLING_SPAWN_ON_CLICK && starlings.length < Settings.STARLING_MAX_AMOUNT) {
-
+    else if (currentClickMode === ClickMode.STARLING_SPAWN && starlings.length < Settings.STARLING_MAX_AMOUNT) {
       // Create new starling at the click position
       const starling = new Starling(starlingTextures, starlingShimmerTexture, event.x, event.y, app.screen.width, app.screen.height, debugGraphics, tl);
       const starlingGroup = new StarlingGroup([starling], debugGraphics);
@@ -87,6 +87,9 @@ const STARLING_LAYER = 4;
       starlingGroups.push(starlingGroup);
       starling.spriteContainer.container.zIndex = STARLING_LAYER;
       app.stage.addChild(starling.spriteContainer.container);
+    }
+    else if (currentClickMode === ClickMode.SHOCKWAVE) {
+      grid.createShockwave(event.x, event.y);
     }
   });
 
@@ -98,7 +101,7 @@ const STARLING_LAYER = 4;
 
     tl.tick();
 
-    grid.resetGrid(); // Clear the grid at the start of each tick
+    grid.update(); // Clear the grid at the start of each tick
 
     // add insects at a regular interval
     insectTicker++;

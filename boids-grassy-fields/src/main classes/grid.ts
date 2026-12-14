@@ -13,6 +13,8 @@ export class Grid {
     private windowWidth: number;
     private windowHeight: number;
 
+    private shockwaveCooldownLeft: number = 0; // When this reaches 0, a new shockwave can be created
+
     public tileContainer: PIXI.Container;
 
     constructor(tileTexture: PIXI.Texture<PIXI.TextureSource<any>>, windowWidth: number, windowHeight: number, debugGraphics: PIXI.Graphics,) {
@@ -27,14 +29,18 @@ export class Grid {
                 const tile = new PIXI.Sprite(tileTexture);
                 tile.x = x;
                 tile.y = y;
+                tile.label = this.getKeyFromVector(new Vector(x, y));
         
                 this.tileContainer.addChild(tile);
             }
         }
     }
 
-    public resetGrid() {
+    public update() {
         this.insectGrid.clear();
+        if (this.shockwaveCooldownLeft > 0) {
+            this.shockwaveCooldownLeft--;
+        }
     }
 
     public addInsect(insect: Insect) {
@@ -66,7 +72,7 @@ export class Grid {
         return { col, row };
     }
 
-    public getBucket(position: Vector | string): Insect[] | undefined {
+    public getInsectBucket(position: Vector | string): Insect[] | undefined {
         const key = typeof position === "string" ? position : this.getKeyFromVector(position);
         return this.insectGrid.get(key);
     }
@@ -77,6 +83,13 @@ export class Grid {
             count += bucket.length;
         }
         return count;
+    }
+
+    public createShockwave(x: number, y: number) {
+        if (this.shockwaveCooldownLeft > 0) {
+            console.log(`Shockwave is on cooldown. ${this.shockwaveCooldownLeft} ticks remaining.`);
+            return;
+        }
     }
 
     // draws the grid for debugging purposes
