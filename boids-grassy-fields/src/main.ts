@@ -11,6 +11,9 @@ import { randomPosOutsideRectangle } from "./auxilliary files/helperFunctions";
 import { TickLogger } from "./auxilliary files/tickLogger";
 import { InsectGrid } from "./main classes/insectGrid";
 
+// audio mapping imports
+  import { linkLoudnessToBackground } from "./mapping/boidsMapping";
+
 (async () => {
   // Create a new application
   const app = new Application();
@@ -24,6 +27,9 @@ import { InsectGrid } from "./main classes/insectGrid";
 
   // Append the application canvas to the document body
   document.getElementById("pixi-container")!.appendChild(app.canvas);
+
+  // background color mapped to loudness
+  linkLoudnessToBackground(app, Theme.background);
 
   // Make the stage clickable
   app.stage.eventMode = 'static';
