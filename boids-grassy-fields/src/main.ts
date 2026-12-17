@@ -16,6 +16,9 @@ const INSECT_LAYER = 2;
 const DEBUG_LAYER = 3;
 const STARLING_LAYER = 4;
 
+// audio mapping imports
+  import { linkLoudnessToBackground } from "./mapping/boidsMapping";
+
 (async () => {
   // Create a new application
   const app = new Application();
@@ -28,6 +31,9 @@ const STARLING_LAYER = 4;
 
   // Append the application canvas to the document body
   document.getElementById("pixi-container")!.appendChild(app.canvas);
+
+  // background color mapped to loudness
+  linkLoudnessToBackground(app, Theme.background);
 
   // Make the stage clickable
   app.stage.eventMode = 'static';

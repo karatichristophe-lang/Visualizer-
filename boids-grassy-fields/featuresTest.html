@@ -1,0 +1,68 @@
+<!-- to run:  http://localhost:8080/featuresTest.html --> 
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Feature extraction test</title>
+    <style>
+      body { background: #111; color: #0f0; font-family: monospace; padding: 2rem; max-width: 640px; }
+      button { font-size: 1rem; padding: 0.6rem 1.2rem; cursor: pointer; margin-right: 8px; }
+      pre { margin-top: 1.5rem; font-size: 1.2rem; }
+      #status { margin-top: 1rem; color: #ff6b6b; white-space: pre-wrap; }
+      #status.ok { color: #7CFC9A; }
+    </style>
+  </head>
+  <body>
+    <button id="start">Start sharing</button>
+    <button id="stop">Stop</button>
+    <div id="status">Loading src/audio/featuresExtraction.ts ...</div>
+    <pre id="out">Click Start, pick a Chrome tab and tick "Also share tab audio".</pre>
+
+    <script type="module">
+      const out = document.getElementById("out");
+      const status = document.getElementById("status");
+
+      // error handling , just for debugging
+      window.addEventListener("error", (e) => (status.textContent = "Error: " + e.message));
+      window.addEventListener("unhandledrejection", (e) => (status.textContent = "Error: " + (e.reason?.message || e.reason)));
+
+      let mod;
+      try {
+        const path = "/src/audio/featuresExtraction.ts";
+        mod = await import(/* @vite-ignore */ path);
+        status.textContent = "Module loaded. Click Start sharing.";
+        status.className = "ok";
+      } catch (e) {
+        status.textContent =
+          "Could not load /src/audio/featuresExtraction.ts\n" +
+          "Check that the file is in src/audio/ and is named exactly featuresExtraction.ts\n\n" + e.message;
+      }
+
+      if (mod) {
+        mod.onFeatures((f) => {
+          out.textContent = f.running
+            ? `loudness          ${f.loudness.toFixed(2)}\nspectralCentroid  ${Math.round(f.spectralCentroid)} Hz`
+            : "not running";
+        });
+
+        document.getElementById("start").onclick = async () => {
+          status.className = "";
+          status.textContent = "Waiting for you to choose what to share ...";
+          try {
+            await mod.startFeatureExtraction();
+            status.className = "ok";
+            status.textContent = "Listening.";
+          } catch (e) {
+            status.textContent = "Error: " + (e.message || e);
+          }
+        };
+        document.getElementById("stop").onclick = () => {
+          mod.stopFeatureExtraction();
+          status.className = "";
+          status.textContent = "Stopped.";
+        };
+      }
+    </script>
+  </body>
+</html>
