@@ -9,6 +9,7 @@ import { Vector, vectorDistance } from "./auxilliary files/vector";
 import { randomPosOutsideRectangle } from "./auxilliary files/helperFunctions";
 import { TickLogger } from "./auxilliary files/tickLogger";
 import { Grid } from "./main classes/grid";
+import { Theme } from "./graphics/colorTheme";
 
 // rendering layers
 const BACKGROUND_LAYER = 1;
