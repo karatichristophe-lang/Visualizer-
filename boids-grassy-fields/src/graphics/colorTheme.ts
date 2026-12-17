@@ -18,5 +18,6 @@ export const DebugTheme = {
     alignmentLine: '#7676ef',
     borderAvoidLine: '#ffff00',
     cohesionLine: '#00ffff',
-    starlingGroup: '#ff00ff'
+    starlingGroup: '#ff00ff',
+    grid: '#4c624c',
 }
