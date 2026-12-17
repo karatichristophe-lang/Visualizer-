@@ -17,15 +17,15 @@ type Shockwave = {
 type ShockwaveTile = {
     tile: PIXI.Sprite;
     animationProgress: number; // 0 to 1, where 0 is the start of the animation and 1 is the end
-    originalY: number; // Store the original Y position of the tile for animation purposes
+    originalPos: Vector; // Store the original position of the tile for animation purposes
 };
 
 export class Grid {
     private insectGrid: Map<string, Insect[]>;
 
     private debugGraphics: PIXI.Graphics;
-    private windowWidth: number;
-    private windowHeight: number;
+    private gridWidth: number;
+    private gridHeight: number;
 
     private shockwaves: Shockwave[] = [];
     private shockwaveCooldownLeft: number = 0; // When this reaches 0, a new shockwave can be created
@@ -41,11 +41,11 @@ export class Grid {
         this.gridContainer.addChild(this.tileContainer);
 
         this.debugGraphics = debugGraphics;
-        this.windowWidth = windowWidth;
-        this.windowHeight = windowHeight;
+        this.gridWidth = windowWidth + 2*CELL_SIZE; // Make grid width slightly larger than window width
+        this.gridHeight = windowHeight + 2*CELL_SIZE; // Make grid height slightly larger than window height
 
-        for (let x = 0; x < windowWidth; x += CELL_SIZE) {
-            for (let y = 0; y < windowHeight; y += CELL_SIZE) {
+        for (let x = -CELL_SIZE; x < this.gridWidth; x += CELL_SIZE) {
+            for (let y = -CELL_SIZE; y < this.gridHeight; y += CELL_SIZE) {
                 const tile = new PIXI.Sprite(tileTexture);
                 tile.x = x;
                 tile.y = y;
@@ -92,25 +92,27 @@ export class Grid {
                     this.shockwaveTiles.push({
                         tile: tileSprite,
                         animationProgress: 0, // Start the animation
-                        originalY: tileSprite.y
+                        originalPos: this.getVectorFromKey(tileKey) // Store the original position of the tile
                     });
-                    // You can add any additional logic here for when a tile is affected by a shockwave
-                    // Do something when the tile is within the shockwave
                 }
             }
         }
 
+        // Animated tiles affected by shockwaves
         for (let i = this.shockwaveTiles.length - 1; i >= 0; i--) {
             const shockwaveTile = this.shockwaveTiles[i];
             shockwaveTile.animationProgress += 1 / Settings.SHOCKWAVE_TILE_ANIMATION_DURATION;
             if (shockwaveTile.animationProgress <= 0.5) {
                 shockwaveTile.tile.y -= 0.6; // Move up for the first half of the animation
+                shockwaveTile.tile.scale.set(1 + shockwaveTile.animationProgress * 0.08); // Scale up slightly in first half
             }
             else if (shockwaveTile.animationProgress <= 1) {
-                shockwaveTile.tile.y += 0.6; // Move up for the first half of the animation
+                shockwaveTile.tile.y += 0.6; // Move down for the second half of the animation
+                shockwaveTile.tile.scale.set(1 - shockwaveTile.animationProgress * 0.08); // Scale down slightly in second half
             }
             else {
-                shockwaveTile.tile.y = shockwaveTile.originalY; // Reset to original position
+                shockwaveTile.tile.y = shockwaveTile.originalPos.y; // Reset to original position
+                shockwaveTile.tile.scale.set(1); // Reset scale to original
                 this.shockwaveTiles.splice(i, 1);
             }
         }
@@ -137,6 +139,11 @@ export class Grid {
         const col = Math.floor(position.x / CELL_SIZE);
         const row = Math.floor(position.y / CELL_SIZE);
         return this.getKey(col, row);
+    }
+
+    public getVectorFromKey(key: string): Vector {
+        const [col, row] = key.split(',').map(Number);
+        return new Vector(col * CELL_SIZE, row * CELL_SIZE);
     }
 
     public getCoordinate(position: Vector): { col: number, row: number } {
@@ -179,13 +186,13 @@ export class Grid {
     public drawDebug() {
         if (!this.debugGraphics) return;
         this.debugGraphics.setStrokeStyle({ width: 2, color: DebugTheme.grid, alpha: 0.25 });
-        for (let x = 0; x < this.windowWidth; x += CELL_SIZE) {
+        for (let x = 0; x < this.gridWidth; x += CELL_SIZE) {
             this.debugGraphics.moveTo(x, 0);
-            this.debugGraphics.lineTo(x, this.windowHeight);
+            this.debugGraphics.lineTo(x, this.gridHeight);
         }
-        for (let y = 0; y < this.windowHeight; y += CELL_SIZE) {
+        for (let y = 0; y < this.gridHeight; y += CELL_SIZE) {
             this.debugGraphics.moveTo(0, y);
-            this.debugGraphics.lineTo(this.windowWidth, y);
+            this.debugGraphics.lineTo(this.gridWidth, y);
         }
         this.debugGraphics.stroke();
     }
