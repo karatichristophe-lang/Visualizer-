@@ -36,7 +36,10 @@ export const Settings = {
     STARLING_GROUP_DEADZONE_RADIUS_PERCENTAGE: 0.4, // Percentage of the group's radius that defines the deadzone for cohesion
     STARLING_GROUP_MAX_SIZE: 10, // Maximum number of starlings in a group before it stops merging with other groups
 
-    SHOCKWAVE_COOLDOWN: 300, // Time in ticks before another shockwave can be created
+    SHOCKWAVE_COOLDOWN: 100, // Time in ticks before another shockwave can be created
+    SHOCKWAVE_DURATION: 300, // Time in ticks for a shockwave to fade out and be removed
+    SHOCKWAVE_WIDTH: 15, // Width of the shockwave stroke
+    SHOCKWAVE_SPEED: 2.5, // Speed at which the shockwave expands
 };
 
 export enum ClickMode {
@@ -44,4 +47,4 @@ export enum ClickMode {
     STARLING_SPAWN,
     SHOCKWAVE
 }
-export let currentClickMode: ClickMode = ClickMode.LOGGING_TOGGLE; // Change this to switch click behavior
+export let currentClickMode: ClickMode = ClickMode.SHOCKWAVE; // Change this to switch click behavior

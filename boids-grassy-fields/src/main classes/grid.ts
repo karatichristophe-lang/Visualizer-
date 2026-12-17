@@ -3,21 +3,31 @@ import * as PIXI from 'pixi.js';
 import { Insect } from "./insect";
 import { Settings } from "../settings";
 import { Vector } from "../auxilliary files/vector";
-import { DebugTheme } from "../graphics/colorTheme";
+import { DebugTheme, Theme } from "../graphics/colorTheme";
 
 const CELL_SIZE = Settings.INSECT_GRID_CELL_SIZE;
 
+type Shockwave = {
+    center: Vector;
+    graphics: PIXI.Graphics;
+    durationLeft: number;
+};
+
 export class Grid {
     private insectGrid: Map<string, Insect[]>;
+
     private debugGraphics: PIXI.Graphics;
+
     private windowWidth: number;
     private windowHeight: number;
+
+    private shockwaves: Shockwave[] = [];
 
     private shockwaveCooldownLeft: number = 0; // When this reaches 0, a new shockwave can be created
 
     public tileContainer: PIXI.Container;
 
-    constructor(tileTexture: PIXI.Texture<PIXI.TextureSource<any>>, windowWidth: number, windowHeight: number, debugGraphics: PIXI.Graphics,) {
+    constructor(tileTexture: PIXI.Texture<PIXI.TextureSource<any>>, windowWidth: number, windowHeight: number, debugGraphics: PIXI.Graphics) {
         this.insectGrid = new Map<string, Insect[]>();
         this.tileContainer = new PIXI.Container();
         this.debugGraphics = debugGraphics;
@@ -30,7 +40,7 @@ export class Grid {
                 tile.x = x;
                 tile.y = y;
                 tile.label = this.getKeyFromVector(new Vector(x, y));
-        
+
                 this.tileContainer.addChild(tile);
             }
         }
@@ -40,6 +50,24 @@ export class Grid {
         this.insectGrid.clear();
         if (this.shockwaveCooldownLeft > 0) {
             this.shockwaveCooldownLeft--;
+        }
+
+        for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+            const shockwave = this.shockwaves[i];
+            shockwave.durationLeft--;
+            shockwave.graphics.clear();
+            
+            if (shockwave.durationLeft > 0) {
+                const radius = (Settings.SHOCKWAVE_DURATION - shockwave.durationLeft) * Settings.SHOCKWAVE_SPEED;
+                const alpha = 0.4 * shockwave.durationLeft / Settings.SHOCKWAVE_DURATION; // Fade out effect
+                const width = Settings.SHOCKWAVE_WIDTH * (shockwave.durationLeft / Settings.SHOCKWAVE_DURATION);
+                shockwave.graphics.setStrokeStyle({ width, alpha, color: Theme.black });
+                shockwave.graphics.circle(shockwave.center.x, shockwave.center.y, radius);
+                shockwave.graphics.stroke();
+            } else {
+                this.tileContainer.removeChild(shockwave.graphics);
+                this.shockwaves.splice(i, 1);
+            }
         }
     }
 
@@ -85,11 +113,20 @@ export class Grid {
         return count;
     }
 
-    public createShockwave(x: number, y: number) {
+    public createShockwave(center: Vector) {
         if (this.shockwaveCooldownLeft > 0) {
             console.log(`Shockwave is on cooldown. ${this.shockwaveCooldownLeft} ticks remaining.`);
             return;
         }
+        this.shockwaveCooldownLeft = Settings.SHOCKWAVE_COOLDOWN;
+        const shockwaveGraphics = new PIXI.Graphics();
+        this.tileContainer.addChild(shockwaveGraphics);
+
+        this.shockwaves.push({
+            center,
+            graphics: shockwaveGraphics,
+            durationLeft: Settings.SHOCKWAVE_DURATION,
+        });
     }
 
     // draws the grid for debugging purposes

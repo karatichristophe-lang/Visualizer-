@@ -48,7 +48,7 @@
 - [x] show grid in debug
 - [x] add sprite for each tile
 - [x] add better sprite for each tile 
-- [] On click, create v1 shockwave which is just a sprite rippling out
+- [x] On click, create v1 shockwave which is just a sprite rippling out
 - [] On click create v2 shockwave which lifts the grid tiles in a rippling effect
 
 ## Other

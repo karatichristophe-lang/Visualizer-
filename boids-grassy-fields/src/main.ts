@@ -98,7 +98,7 @@ const STARLING_LAYER = 4;
       app.stage.addChild(starling.spriteContainer.container);
     }
     else if (currentClickMode === ClickMode.SHOCKWAVE) {
-      grid.createShockwave(event.x, event.y);
+      grid.createShockwave(clickPos);
     }
   });
 
