@@ -37,9 +37,10 @@ export const Settings = {
     STARLING_GROUP_MAX_SIZE: 10, // Maximum number of starlings in a group before it stops merging with other groups
 
     SHOCKWAVE_COOLDOWN: 100, // Time in ticks before another shockwave can be created
-    SHOCKWAVE_DURATION: 300, // Time in ticks for a shockwave to fade out and be removed
-    SHOCKWAVE_WIDTH: 15, // Width of the shockwave stroke
+    SHOCKWAVE_DURATION: 400, // Time in ticks for a shockwave is active
+    SHOCKWAVE_WIDTH: 4, // Width of the shockwave stroke
     SHOCKWAVE_SPEED: 2.5, // Speed at which the shockwave expands
+    SHOCKWAVE_TILE_ANIMATION_DURATION: 70, // Duration in ticks for the tile animation when a shockwave passes through
 };
 
 export enum ClickMode {

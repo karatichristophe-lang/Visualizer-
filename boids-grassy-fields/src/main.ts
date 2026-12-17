@@ -62,8 +62,8 @@ const STARLING_LAYER = 4;
   app.stage.addChild(debugGraphics);
 
   const grid = new Grid(tileTexture, app.screen.width, app.screen.height, debugGraphics);
-  grid.tileContainer.zIndex = BACKGROUND_LAYER;
-  app.stage.addChild(grid.tileContainer);
+  grid.gridContainer.zIndex = BACKGROUND_LAYER;
+  app.stage.addChild(grid.gridContainer);
 
   let debugMode = false;
   // Toggle debug mode on 'd' key press
