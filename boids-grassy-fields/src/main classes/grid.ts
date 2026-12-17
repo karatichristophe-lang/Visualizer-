@@ -17,24 +17,29 @@ type Shockwave = {
 type ShockwaveTile = {
     tile: PIXI.Sprite;
     animationProgress: number; // 0 to 1, where 0 is the start of the animation and 1 is the end
+    originalY: number; // Store the original Y position of the tile for animation purposes
 };
 
 export class Grid {
     private insectGrid: Map<string, Insect[]>;
-    
+
     private debugGraphics: PIXI.Graphics;
     private windowWidth: number;
     private windowHeight: number;
-    
+
     private shockwaves: Shockwave[] = [];
     private shockwaveCooldownLeft: number = 0; // When this reaches 0, a new shockwave can be created
     private shockwaveTiles: ShockwaveTile[] = []; // Tiles that are currently being animated by a shockwave
 
+    public gridContainer: PIXI.Container;
     public tileContainer: PIXI.Container;
 
     constructor(tileTexture: PIXI.Texture<PIXI.TextureSource<any>>, windowWidth: number, windowHeight: number, debugGraphics: PIXI.Graphics) {
         this.insectGrid = new Map<string, Insect[]>();
+        this.gridContainer = new PIXI.Container();
         this.tileContainer = new PIXI.Container();
+        this.gridContainer.addChild(this.tileContainer);
+
         this.debugGraphics = debugGraphics;
         this.windowWidth = windowWidth;
         this.windowHeight = windowHeight;
@@ -63,40 +68,34 @@ export class Grid {
             shockwave.durationLeft--;
             shockwave.graphics.clear();
 
-            if (shockwave.durationLeft > 0) {
-                const radius = this.getShockwaveRadius(shockwave);
-                const alpha = 0.4 * shockwave.durationLeft / Settings.SHOCKWAVE_DURATION; // Fade out effect
-                const width = Settings.SHOCKWAVE_WIDTH * (shockwave.durationLeft / Settings.SHOCKWAVE_DURATION);
-                shockwave.graphics.setStrokeStyle({ width, alpha, color: Theme.black });
-                shockwave.graphics.circle(shockwave.center.x, shockwave.center.y, radius);
-                shockwave.graphics.stroke();
-            } else {
-                this.tileContainer.removeChild(shockwave.graphics);
+
+            if (shockwave.durationLeft <= 0) {
+                this.gridContainer.removeChild(shockwave.graphics);
                 this.shockwaves.splice(i, 1);
             }
         }
 
-        // Collect tiles that are affected by shockwaves
-        for (let x = 0; x < this.windowWidth; x += CELL_SIZE) {
-            for (let y = 0; y < this.windowHeight; y += CELL_SIZE) {
-                const tileKey = this.getKeyFromVector(new Vector(x, y));
-                const tile = this.tileContainer.getChildByLabel(tileKey) as PIXI.Sprite;
-                if (!tile) continue;
+        // Collect tiles that must be animated by a shockwave
+        for (const shockwave of this.shockwaves) {
+            for (const tile of this.tileContainer.children) {
+                const tileSprite = tile as PIXI.Sprite;
+                const tileKey = tileSprite.label as string;
 
-                const tileCenter = new Vector(x + CELL_SIZE / 2, y + CELL_SIZE / 2);
-                for (const shockwave of this.shockwaves) {
-                    const distanceToCenter = vectorDistance(tileCenter, shockwave.center);
-                    const shockwaveRadius = this.getShockwaveRadius(shockwave);
+                const tileCenter = new Vector(tileSprite.x + CELL_SIZE / 2, tileSprite.y + CELL_SIZE / 2);
+                const distanceToCenter = vectorDistance(tileCenter, shockwave.center);
+                const shockwaveRadius = this.getShockwaveRadius(shockwave);
+                const isWithinRadius = distanceToCenter <= shockwaveRadius;
+                const hasAlreadyBeenHit = shockwave.tilesHit.has(tileKey);
 
-                    if (distanceToCenter <= shockwaveRadius && !shockwave.tilesHit.has(tileKey)) {
-                        shockwave.tilesHit.add(tileKey);
-                        this.shockwaveTiles.push({
-                            tile,
-                            animationProgress: 0 // Start the animation
-                        });
-                        // You can add any additional logic here for when a tile is affected by a shockwave
-                        // Do something when the tile is within the shockwave
-                    }
+                if (isWithinRadius && !hasAlreadyBeenHit) {
+                    shockwave.tilesHit.add(tileKey);
+                    this.shockwaveTiles.push({
+                        tile: tileSprite,
+                        animationProgress: 0, // Start the animation
+                        originalY: tileSprite.y
+                    });
+                    // You can add any additional logic here for when a tile is affected by a shockwave
+                    // Do something when the tile is within the shockwave
                 }
             }
         }
@@ -105,13 +104,13 @@ export class Grid {
             const shockwaveTile = this.shockwaveTiles[i];
             shockwaveTile.animationProgress += 1 / Settings.SHOCKWAVE_TILE_ANIMATION_DURATION;
             if (shockwaveTile.animationProgress <= 0.5) {
-                shockwaveTile.tile.tint = Theme.starlingLogging;
+                shockwaveTile.tile.y -= 0.6; // Move up for the first half of the animation
             }
             else if (shockwaveTile.animationProgress <= 1) {
-                shockwaveTile.tile.tint = Theme.white;
+                shockwaveTile.tile.y += 0.6; // Move up for the first half of the animation
             }
             else {
-                shockwaveTile.tile.tint = Theme.white;
+                shockwaveTile.tile.y = shockwaveTile.originalY; // Reset to original position
                 this.shockwaveTiles.splice(i, 1);
             }
         }
@@ -166,7 +165,7 @@ export class Grid {
         }
         this.shockwaveCooldownLeft = Settings.SHOCKWAVE_COOLDOWN;
         const shockwaveGraphics = new PIXI.Graphics();
-        this.tileContainer.addChild(shockwaveGraphics);
+        this.gridContainer.addChild(shockwaveGraphics);
 
         this.shockwaves.push({
             center,
