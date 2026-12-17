@@ -4,6 +4,9 @@ import { Insect } from "./insect";
 import { Settings } from "../settings";
 import { Vector, vectorDistance } from "../auxilliary files/vector";
 import { DebugTheme, Theme } from "../graphics/colorTheme";
+import { LakesLayer } from "../graphics/Lakes";// newly added to test lakes 
+import { CloudsLayer } from "../graphics/Clouds";//newl added just to test clouds
+
 
 const CELL_SIZE = Settings.INSECT_GRID_CELL_SIZE;
 
@@ -30,6 +33,10 @@ export class Grid {
     private shockwaves: Shockwave[] = [];
     private shockwaveCooldownLeft: number = 0; // When this reaches 0, a new shockwave can be created
     private shockwaveTiles: ShockwaveTile[] = []; // Tiles that are currently being animated by a shockwave
+    private lakesLayer: LakesLayer; //newly added just testing for lakes
+    public cloudsLayer: CloudsLayer;//newly added just testing clouds
+
+
 
     public gridContainer: PIXI.Container;
     public tileContainer: PIXI.Container;
@@ -37,8 +44,21 @@ export class Grid {
     constructor(tileTexture: PIXI.Texture<PIXI.TextureSource<any>>, windowWidth: number, windowHeight: number, debugGraphics: PIXI.Graphics) {
         this.insectGrid = new Map<string, Insect[]>();
         this.gridContainer = new PIXI.Container();
+        this.gridContainer.sortableChildren = true; //new just to test lakes
+    
         this.tileContainer = new PIXI.Container();
+        this.tileContainer.zIndex = 0;//new just test to test the lakes 
         this.gridContainer.addChild(this.tileContainer);
+        
+        this.lakesLayer = new LakesLayer(windowWidth, windowHeight);//newly added just test lakes 
+        this.lakesLayer.container.zIndex = 10;//newly added just test lakes 
+        this.gridContainer.addChild(this.lakesLayer.container);//newly added just to test lakes
+
+        this.cloudsLayer = new CloudsLayer(windowWidth, windowHeight);// test clouds
+        this.cloudsLayer.container.zIndex = 100; // High zIndex so it floats above lakes & birds, test clouds 
+        this.cloudsLayer = new CloudsLayer(windowWidth, windowHeight);//test clouds
+        this.cloudsLayer.container.zIndex = 100;//test clouds
+
 
         this.debugGraphics = debugGraphics;
         this.windowWidth = windowWidth;
@@ -58,6 +78,10 @@ export class Grid {
 
     public update() {
         this.insectGrid.clear();
+        this.lakesLayer.update();//just testing lakes 
+        this.cloudsLayer.update();//just testing clouds
+
+
 
         if (this.shockwaveCooldownLeft > 0) {
             this.shockwaveCooldownLeft--;

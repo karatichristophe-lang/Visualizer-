@@ -16,6 +16,7 @@ const BACKGROUND_LAYER = 1;
 const INSECT_LAYER = 2;
 const DEBUG_LAYER = 3;
 const STARLING_LAYER = 4;
+const CLOUD_LAYER = 5;//test clouds layer
 
 // audio mapping imports
   import { linkLoudnessToBackground } from "./mapping/boidsMapping";
@@ -64,6 +65,10 @@ const STARLING_LAYER = 4;
   const grid = new Grid(tileTexture, app.screen.width, app.screen.height, debugGraphics);
   grid.gridContainer.zIndex = BACKGROUND_LAYER;
   app.stage.addChild(grid.gridContainer);
+
+
+  grid.cloudsLayer.container.zIndex = CLOUD_LAYER;//test clouds
+  app.stage.addChild(grid.cloudsLayer.container);// test clouds 
 
   let debugMode = false;
   // Toggle debug mode on 'd' key press
