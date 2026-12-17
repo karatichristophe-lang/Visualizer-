@@ -40,6 +40,7 @@ export const Settings = {
     SHOCKWAVE_DURATION: 300, // Time in ticks for a shockwave to fade out and be removed
     SHOCKWAVE_WIDTH: 15, // Width of the shockwave stroke
     SHOCKWAVE_SPEED: 2.5, // Speed at which the shockwave expands
+    SHOCKWAVE_TILE_ANIMATION_DURATION: 60, // Duration in ticks for the tile animation when a shockwave passes through
 };
 
 export enum ClickMode {

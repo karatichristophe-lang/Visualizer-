@@ -2,7 +2,7 @@ import * as PIXI from 'pixi.js';
 
 import { Insect } from "./insect";
 import { Settings } from "../settings";
-import { Vector } from "../auxilliary files/vector";
+import { Vector, vectorDistance } from "../auxilliary files/vector";
 import { DebugTheme, Theme } from "../graphics/colorTheme";
 
 const CELL_SIZE = Settings.INSECT_GRID_CELL_SIZE;
@@ -11,19 +11,24 @@ type Shockwave = {
     center: Vector;
     graphics: PIXI.Graphics;
     durationLeft: number;
+    tilesHit: Set<string>; // Keep track of which tiles have already been hit by this shockwave
+};
+
+type ShockwaveTile = {
+    tile: PIXI.Sprite;
+    animationProgress: number; // 0 to 1, where 0 is the start of the animation and 1 is the end
 };
 
 export class Grid {
     private insectGrid: Map<string, Insect[]>;
-
+    
     private debugGraphics: PIXI.Graphics;
-
     private windowWidth: number;
     private windowHeight: number;
-
+    
     private shockwaves: Shockwave[] = [];
-
     private shockwaveCooldownLeft: number = 0; // When this reaches 0, a new shockwave can be created
+    private shockwaveTiles: ShockwaveTile[] = []; // Tiles that are currently being animated by a shockwave
 
     public tileContainer: PIXI.Container;
 
@@ -48,6 +53,7 @@ export class Grid {
 
     public update() {
         this.insectGrid.clear();
+
         if (this.shockwaveCooldownLeft > 0) {
             this.shockwaveCooldownLeft--;
         }
@@ -56,9 +62,9 @@ export class Grid {
             const shockwave = this.shockwaves[i];
             shockwave.durationLeft--;
             shockwave.graphics.clear();
-            
+
             if (shockwave.durationLeft > 0) {
-                const radius = (Settings.SHOCKWAVE_DURATION - shockwave.durationLeft) * Settings.SHOCKWAVE_SPEED;
+                const radius = this.getShockwaveRadius(shockwave);
                 const alpha = 0.4 * shockwave.durationLeft / Settings.SHOCKWAVE_DURATION; // Fade out effect
                 const width = Settings.SHOCKWAVE_WIDTH * (shockwave.durationLeft / Settings.SHOCKWAVE_DURATION);
                 shockwave.graphics.setStrokeStyle({ width, alpha, color: Theme.black });
@@ -67,6 +73,46 @@ export class Grid {
             } else {
                 this.tileContainer.removeChild(shockwave.graphics);
                 this.shockwaves.splice(i, 1);
+            }
+        }
+
+        // Collect tiles that are affected by shockwaves
+        for (let x = 0; x < this.windowWidth; x += CELL_SIZE) {
+            for (let y = 0; y < this.windowHeight; y += CELL_SIZE) {
+                const tileKey = this.getKeyFromVector(new Vector(x, y));
+                const tile = this.tileContainer.getChildByLabel(tileKey) as PIXI.Sprite;
+                if (!tile) continue;
+
+                const tileCenter = new Vector(x + CELL_SIZE / 2, y + CELL_SIZE / 2);
+                for (const shockwave of this.shockwaves) {
+                    const distanceToCenter = vectorDistance(tileCenter, shockwave.center);
+                    const shockwaveRadius = this.getShockwaveRadius(shockwave);
+
+                    if (distanceToCenter <= shockwaveRadius && !shockwave.tilesHit.has(tileKey)) {
+                        shockwave.tilesHit.add(tileKey);
+                        this.shockwaveTiles.push({
+                            tile,
+                            animationProgress: 0 // Start the animation
+                        });
+                        // You can add any additional logic here for when a tile is affected by a shockwave
+                        // Do something when the tile is within the shockwave
+                    }
+                }
+            }
+        }
+
+        for (let i = this.shockwaveTiles.length - 1; i >= 0; i--) {
+            const shockwaveTile = this.shockwaveTiles[i];
+            shockwaveTile.animationProgress += 1 / Settings.SHOCKWAVE_TILE_ANIMATION_DURATION;
+            if (shockwaveTile.animationProgress <= 0.5) {
+                shockwaveTile.tile.tint = Theme.starlingLogging;
+            }
+            else if (shockwaveTile.animationProgress <= 1) {
+                shockwaveTile.tile.tint = Theme.white;
+            }
+            else {
+                shockwaveTile.tile.tint = Theme.white;
+                this.shockwaveTiles.splice(i, 1);
             }
         }
     }
@@ -105,7 +151,7 @@ export class Grid {
         return this.insectGrid.get(key);
     }
 
-    public getAllInsects(): number {
+    public getTotalInsectCount(): number {
         let count = 0;
         for (const bucket of this.insectGrid.values()) {
             count += bucket.length;
@@ -126,6 +172,7 @@ export class Grid {
             center,
             graphics: shockwaveGraphics,
             durationLeft: Settings.SHOCKWAVE_DURATION,
+            tilesHit: new Set<string>(),
         });
     }
 
@@ -142,5 +189,9 @@ export class Grid {
             this.debugGraphics.lineTo(this.windowWidth, y);
         }
         this.debugGraphics.stroke();
+    }
+
+    private getShockwaveRadius(shockwave: Shockwave): number {
+        return (Settings.SHOCKWAVE_DURATION - shockwave.durationLeft) * Settings.SHOCKWAVE_SPEED;
     }
 }
