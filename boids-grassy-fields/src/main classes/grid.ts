@@ -3,9 +3,10 @@ import * as PIXI from 'pixi.js';
 import { Insect } from "./insect";
 import { Settings } from "../settings";
 import { Vector, vectorDistance } from "../auxilliary files/vector";
-import { DebugTheme, Theme } from "../graphics/colorTheme";
+import { DebugTheme } from "../graphics/colorTheme";
 
 const CELL_SIZE = Settings.INSECT_GRID_CELL_SIZE;
+const HALF_CELL_SIZE = CELL_SIZE / 2;
 
 type Shockwave = {
     center: Vector;
@@ -17,6 +18,7 @@ type Shockwave = {
 type ShockwaveTile = {
     tile: PIXI.Sprite;
     animationProgress: number; // 0 to 1, where 0 is the start of the animation and 1 is the end
+    currentSize: number; // Current size of the tile during the animation
     originalPos: Vector; // Store the original position of the tile for animation purposes
 };
 
@@ -41,15 +43,18 @@ export class Grid {
         this.gridContainer.addChild(this.tileContainer);
 
         this.debugGraphics = debugGraphics;
-        this.gridWidth = windowWidth + 2*CELL_SIZE; // Make grid width slightly larger than window width
-        this.gridHeight = windowHeight + 2*CELL_SIZE; // Make grid height slightly larger than window height
+        this.gridWidth = windowWidth + 2 * CELL_SIZE; // Make grid width slightly larger than window width
+        this.gridHeight = windowHeight + 2 * CELL_SIZE; // Make grid height slightly larger than window height
 
         for (let x = -CELL_SIZE; x < this.gridWidth; x += CELL_SIZE) {
             for (let y = -CELL_SIZE; y < this.gridHeight; y += CELL_SIZE) {
                 const tile = new PIXI.Sprite(tileTexture);
-                tile.x = x;
-                tile.y = y;
-                tile.label = this.getKeyFromVector(new Vector(x, y));
+                const xPos = x + HALF_CELL_SIZE; // Center the tile in the cell
+                const yPos = y + HALF_CELL_SIZE;
+                tile.x = xPos;
+                tile.y = yPos
+                tile.anchor.set(0.5); // Set anchor to center for proper scaling
+                tile.label = this.getKeyFromVector(new Vector(xPos, yPos));
 
                 this.tileContainer.addChild(tile);
             }
@@ -81,7 +86,7 @@ export class Grid {
                 const tileSprite = tile as PIXI.Sprite;
                 const tileKey = tileSprite.label as string;
 
-                const tileCenter = new Vector(tileSprite.x + CELL_SIZE / 2, tileSprite.y + CELL_SIZE / 2);
+                const tileCenter = this.getTileCenterFromKey(tileKey);
                 const distanceToCenter = vectorDistance(tileCenter, shockwave.center);
                 const shockwaveRadius = this.getShockwaveRadius(shockwave);
                 const isWithinRadius = distanceToCenter <= shockwaveRadius;
@@ -92,7 +97,8 @@ export class Grid {
                     this.shockwaveTiles.push({
                         tile: tileSprite,
                         animationProgress: 0, // Start the animation
-                        originalPos: this.getVectorFromKey(tileKey) // Store the original position of the tile
+                        currentSize: 1, // Start with the original size
+                        originalPos: tileCenter // Store the original position of the tile
                     });
                 }
             }
@@ -104,11 +110,13 @@ export class Grid {
             shockwaveTile.animationProgress += 1 / Settings.SHOCKWAVE_TILE_ANIMATION_DURATION;
             if (shockwaveTile.animationProgress <= 0.5) {
                 shockwaveTile.tile.y -= 0.6; // Move up for the first half of the animation
-                shockwaveTile.tile.scale.set(1 + shockwaveTile.animationProgress * 0.08); // Scale up slightly in first half
+                shockwaveTile.currentSize += 0.008; // Increase the size
+                shockwaveTile.tile.scale.set(shockwaveTile.currentSize); // Scale up slightly in first half
             }
             else if (shockwaveTile.animationProgress <= 1) {
                 shockwaveTile.tile.y += 0.6; // Move down for the second half of the animation
-                shockwaveTile.tile.scale.set(1 - shockwaveTile.animationProgress * 0.08); // Scale down slightly in second half
+                shockwaveTile.currentSize -= 0.008; // Decrease the size
+                shockwaveTile.tile.scale.set(shockwaveTile.currentSize); // Scale down slightly in second half
             }
             else {
                 shockwaveTile.tile.y = shockwaveTile.originalPos.y; // Reset to original position
@@ -141,9 +149,9 @@ export class Grid {
         return this.getKey(col, row);
     }
 
-    public getVectorFromKey(key: string): Vector {
+    public getTileCenterFromKey(key: string): Vector {
         const [col, row] = key.split(',').map(Number);
-        return new Vector(col * CELL_SIZE, row * CELL_SIZE);
+        return new Vector(col * CELL_SIZE + HALF_CELL_SIZE, row * CELL_SIZE + HALF_CELL_SIZE);
     }
 
     public getCoordinate(position: Vector): { col: number, row: number } {
