@@ -3,7 +3,7 @@ import * as PIXI from 'pixi.js';
 import { Insect } from "./insect";
 import { Settings } from "../settings";
 import { Vector, vectorDistance } from "../auxilliary files/vector";
-import { DebugTheme } from "../graphics/colorTheme";
+import { DebugTheme, Theme } from "../graphics/colorTheme";
 
 const CELL_SIZE = Settings.INSECT_GRID_CELL_SIZE;
 const HALF_CELL_SIZE = CELL_SIZE / 2;
@@ -73,15 +73,21 @@ export class Grid {
             shockwave.durationLeft--;
             shockwave.graphics.clear();
 
-
-            if (shockwave.durationLeft <= 0) {
+            if (shockwave.durationLeft > 0) {
+                // Draw the outline of the shockwave
+                const radius = this.getShockwaveRadius(shockwave);
+                const alpha = 0.05 * shockwave.durationLeft / Settings.SHOCKWAVE_DURATION; // Fade out effect
+                const width = Settings.SHOCKWAVE_WIDTH * (shockwave.durationLeft / Settings.SHOCKWAVE_DURATION);
+                shockwave.graphics.setStrokeStyle({ width, alpha, color: Theme.black });
+                shockwave.graphics.circle(shockwave.center.x, shockwave.center.y, radius);
+                shockwave.graphics.stroke();
+            } else if (shockwave.durationLeft <= 0) {
                 this.gridContainer.removeChild(shockwave.graphics);
                 this.shockwaves.splice(i, 1);
+                continue; // Skip to the next shockwave since this one is done
             }
-        }
 
-        // Collect tiles that must be animated by a shockwave
-        for (const shockwave of this.shockwaves) {
+            // Collect tiles affected by the shockwave
             for (const tile of this.tileContainer.children) {
                 const tileSprite = tile as PIXI.Sprite;
                 const tileKey = tileSprite.label as string;
@@ -104,7 +110,7 @@ export class Grid {
             }
         }
 
-        // Animated tiles affected by shockwaves
+        // Animate tiles affected by the shockwave
         for (let i = this.shockwaveTiles.length - 1; i >= 0; i--) {
             const shockwaveTile = this.shockwaveTiles[i];
             shockwaveTile.animationProgress += 1 / Settings.SHOCKWAVE_TILE_ANIMATION_DURATION;
