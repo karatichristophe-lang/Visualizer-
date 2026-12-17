@@ -12,7 +12,7 @@ import { TickLogger } from "./auxilliary files/tickLogger";
 import { InsectGrid } from "./main classes/insectGrid";
 
 // audio mapping imports
-  import { linkLoudnessToBackground } from "./mapping/boidsMapping";
+import { audioVisuals, linkLoudnessToBackground } from "./mapping/boidsMapping";
 
 (async () => {
   // Create a new application
@@ -114,11 +114,10 @@ import { InsectGrid } from "./main classes/insectGrid";
     // update existing insects
     for (const insect of insects) {
       if (!insect.getIsDead()) {
-        insect.update(blinks);
+        insect.update(blinks, audioVisuals.insectGlow, audioVisuals.triggerInsectBlink);
         insectGrid.addInsect(insect);
       }
     }
-
     // create new insects from duplication, and remove dead insects
     for (let i = insects.length - 1; i >= 0; i--) {
       const insect = insects[i];

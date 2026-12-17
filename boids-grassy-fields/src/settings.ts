@@ -16,7 +16,7 @@ export const Settings = {
 
     STARLING_SPAWN_ON_CLICK: false, // Whether to spawn a starling when the user clicks
     STARLING_SPAWN_RANDOMLY: true, // Whether to spawn starlings randomly over time
-    STARLING_TICK_RATE: 1000, // Time between spawning new starlings
+    STARLING_TICK_RATE: 250, // Time between spawning new starlings
     STARLING_MAX_AMOUNT: 25, // Maximum number of starlings allowed on the screen
     STARLING_SIZE_SCALE: 0.4, // Scale of the starling sprite
     STARLING_CRUISE_SPEED: 1.5, // Cruise speed of the starling
