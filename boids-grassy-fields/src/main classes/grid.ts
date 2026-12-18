@@ -13,6 +13,7 @@ type Shockwave = {
     graphics: PIXI.Graphics;
     durationLeft: number;
     tilesHit: Set<string>; // Keep track of which tiles have already been hit by this shockwave
+    scale: number;// scale factor for the shockwave's visual representation
 };
 
 type ShockwaveTile = {
@@ -114,14 +115,14 @@ export class Grid {
         for (let i = this.shockwaveTiles.length - 1; i >= 0; i--) {
             const shockwaveTile = this.shockwaveTiles[i];
             shockwaveTile.animationProgress += 1 / Settings.SHOCKWAVE_TILE_ANIMATION_DURATION;
-            if (shockwaveTile.animationProgress <= 0.5) {
+            if (shockwaveTile.animationProgress <= 0.25) { //changed it from 0.5 to 0.25 to make the animation faster
                 shockwaveTile.tile.y -= 0.6; // Move up for the first half of the animation
-                shockwaveTile.currentSize += 0.008; // Increase the size
+                shockwaveTile.currentSize += 0.004; // Increase the size // changed it from 0.008 to 0.004 to make the scaling slower
                 shockwaveTile.tile.scale.set(shockwaveTile.currentSize); // Scale up slightly in first half
             }
             else if (shockwaveTile.animationProgress <= 1) {
-                shockwaveTile.tile.y += 0.6; // Move down for the second half of the animation
-                shockwaveTile.currentSize -= 0.008; // Decrease the size
+                shockwaveTile.tile.y += 0.25; // Move down for the second half of the animation
+                shockwaveTile.currentSize -= 0.004; // Decrease the size
                 shockwaveTile.tile.scale.set(shockwaveTile.currentSize); // Scale down slightly in second half
             }
             else {
@@ -179,12 +180,12 @@ export class Grid {
         return count;
     }
 
-    public createShockwave(center: Vector) {
-        if (this.shockwaveCooldownLeft > 0) {
-            console.log(`Shockwave is on cooldown. ${this.shockwaveCooldownLeft} ticks remaining.`);
-            return;
-        }
-        this.shockwaveCooldownLeft = Settings.SHOCKWAVE_COOLDOWN;
+    public createShockwave(center: Vector, scale = 1) {
+        //if (this.shockwaveCooldownLeft > 0) {
+        //    console.log(`Shockwave is on cooldown. ${this.shockwaveCooldownLeft} ticks remaining.`);
+        //    return;
+        //}
+        //this.shockwaveCooldownLeft = Settings.SHOCKWAVE_COOLDOWN;
         const shockwaveGraphics = new PIXI.Graphics();
         this.gridContainer.addChild(shockwaveGraphics);
 
@@ -193,6 +194,7 @@ export class Grid {
             graphics: shockwaveGraphics,
             durationLeft: Settings.SHOCKWAVE_DURATION,
             tilesHit: new Set<string>(),
+            scale, // Initialize the scale factor for the shockwave's visual representation
         });
     }
 
@@ -212,6 +214,9 @@ export class Grid {
     }
 
     private getShockwaveRadius(shockwave: Shockwave): number {
-        return (Settings.SHOCKWAVE_DURATION - shockwave.durationLeft) * Settings.SHOCKWAVE_SPEED;
+    const elapsed =
+        Settings.SHOCKWAVE_DURATION - shockwave.durationLeft;
+
+    return elapsed * Settings.SHOCKWAVE_SPEED * shockwave.scale;
     }
 }
