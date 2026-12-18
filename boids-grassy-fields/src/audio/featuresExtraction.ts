@@ -2,17 +2,21 @@
 // Meyda guide https://meyda.js.org/guides/online-web-audio
 
 import Meyda from "meyda";
+import { createOnsetsDetector } from "./onsetsDetector";
 
 // to figure out a good buffer size
-export const BUFFER_SIZE = 1024;
+// at 44.1 kHz, 1024 samples is about 23 ms, so we get roughly 43 analysis frames per second.
+export const BUFFER_SIZE = 1024; 
 
-/** The latest values. Read it from anywhere, e.g. inside a render loop. */
+// The latest values
 export const features = {
   running: false,
-  // Meyda "loudness": perceptual loudness (Bark bands). 
-  loudness: 0,
-  // Meyda "spectralCentroid" (Hz): the brightness of the sound.
-  spectralCentroid: 0,
+  loudness: 0, 
+  spectralCentroid: 0, 
+  //onsets
+  onset: false,
+  onsetStrength: 0,
+  onsetCount: 0,
 };
 
 export type Features = typeof features;
@@ -65,19 +69,45 @@ export async function startFeatureExtraction(): Promise<void> {
 
   const sampleRate = audioContext.sampleRate;
 
+  //onsets
+  const detector = createOnsetsDetector(sampleRate, BUFFER_SIZE);
+  detector.reset();
+  features.onsetCount = 0;
+
+  // meyda analyser computing the features
   analyzer = Meyda.createMeydaAnalyzer({
     audioContext: audioContext,
     source: source,
     bufferSize: BUFFER_SIZE,
-    featureExtractors: ["loudness", "spectralCentroid"],
-    callback: (f: { loudness?: { total: number }; spectralCentroid?: number }) => {
+    featureExtractors: ["loudness", "spectralCentroid", "amplitudeSpectrum"],
+    callback: (f: {
+      loudness?: { total: number };
+      spectralCentroid?: number;
+      amplitudeSpectrum?: Float32Array;
+    }) => {
       features.loudness = f.loudness ? f.loudness.total : 0;
 
-      // the centroid is given in FFT bins; one bin is sampleRate / bufferSize Hz.
-      // On silence Meyda returns NaN, here it retuns 0 in that case.
       const bins = f.spectralCentroid;
       features.spectralCentroid =
-        bins !== undefined && Number.isFinite(bins) ? (bins * sampleRate) / BUFFER_SIZE : 0;
+        bins !== undefined && Number.isFinite(bins)
+          ? (bins * sampleRate) / BUFFER_SIZE
+          : 0;
+
+
+      if (f.amplitudeSpectrum) {
+        features.onset = detector.update(f.amplitudeSpectrum);
+        features.onsetStrength = Number.isFinite(detector.strength)
+          ? detector.strength
+          : 0;
+
+        if (features.onset) {
+          features.onsetCount++;
+        }
+      }
+      else {
+        features.onset = false;
+        features.onsetStrength = 0;
+      }
 
       listeners.forEach((listener) => listener(features));
     },
@@ -100,5 +130,8 @@ export function stopFeatureExtraction(): void {
   features.running = false;
   features.loudness = 0;
   features.spectralCentroid = 0;
+  features.onset = false;
+  features.onsetStrength = 0;
+  features.onsetCount = 0;
   listeners.forEach((listener) => listener(features));
 }
