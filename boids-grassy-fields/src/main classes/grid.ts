@@ -213,10 +213,6 @@ export class Grid {
         this.debugGraphics.stroke();
     }
 
-    //private getShockwaveRadius(shockwave: Shockwave): number {
-    //    return (Settings.SHOCKWAVE_DURATION - shockwave.durationLeft) * Settings.SHOCKWAVE_SPEED;
-    //}
-
     private getShockwaveRadius(shockwave: Shockwave): number {
     const elapsed =
         Settings.SHOCKWAVE_DURATION - shockwave.durationLeft;

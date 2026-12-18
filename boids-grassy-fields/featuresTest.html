@@ -6,11 +6,17 @@
     <meta charset="UTF-8" />
     <title>Feature extraction test</title>
     <style>
-      body { background: #111; color: #0f0; font-family: monospace; padding: 2rem; max-width: 640px; }
+      body { background: #111; color: rgb(255, 255, 255); font-family: monospace; padding: 2rem; max-width: 640px; }
       button { font-size: 1rem; padding: 0.6rem 1.2rem; cursor: pointer; margin-right: 8px; }
       pre { margin-top: 1.5rem; font-size: 1.2rem; }
       #status { margin-top: 1rem; color: #ff6b6b; white-space: pre-wrap; }
-      #status.ok { color: #7CFC9A; }
+      #status.ok { color: #ffffff; }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 110px;
+        background: #ffffff;
+      }
     </style>
   </head>
   <body>
@@ -18,6 +24,15 @@
     <button id="stop">Stop</button>
     <div id="status">Click Start, pick a Chrome tab and tick "Also share tab audio".</div>
     <pre id="out"></pre>
+
+    <h2>Waveform</h2>
+    <canvas id="waveform" width="640" height="110"></canvas>
+
+    <h2>Spectrogram</h2>
+    <canvas id="spectrogram" width="640" height="110"></canvas>
+
+    <h2>Onset envelope</h2>
+    <canvas id="onset-envelope" width="640" height="110"></canvas>
 
     <script type="module">
       const out = document.getElementById("out");
@@ -39,18 +54,26 @@
           "Check that the file is in src/audio/ and is named exactly featuresExtraction.ts\n\n" + e.message;
       }
 
+      const { createFeatureVisuals } = await import("/src/audio/featuresVisuals.ts");
+      const drawVisuals = createFeatureVisuals();
+
       if (mod) {
         mod.onFeatures((f) => {
-          out.textContent = f.running
-            out.textContent = f.running
-              ? [
-                  `${"loudness".padEnd(18)}${f.loudness.toFixed(2)}`,
-                  `${"spectralCentroid".padEnd(18)}${Math.round(f.spectralCentroid)} Hz`,
-                  `${"onsetStrength".padEnd(18)}${f.onsetStrength.toFixed(4)}`,
-                  `${"onsetCount".padEnd(18)}${f.onsetCount}`,
-                ].join("\n")
-              : "not running";
-      });
+          if (!f.running) {
+            out.textContent = "not running";
+            drawVisuals(f);
+            return;
+          }
+
+          out.textContent = [
+            `${"loudness".padEnd(18)}${f.loudness.toFixed(2)}`,
+            `${"spectralCentroid".padEnd(18)}${Math.round(f.spectralCentroid)} Hz`,
+            `${"onsetStrength".padEnd(18)}${f.onsetStrength.toFixed(4)}`,
+            `${"onsetCount".padEnd(18)}${f.onsetCount}`,
+          ].join("\n");
+
+          drawVisuals(f);
+        });
 
         document.getElementById("start").onclick = async () => {
           status.className = "";

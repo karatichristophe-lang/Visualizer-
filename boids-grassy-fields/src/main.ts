@@ -19,7 +19,6 @@ const STARLING_LAYER = 4;
 
 // audio mapping imports
   import { linkLoudnessToBackground } from "./mapping/boidsMapping";
-  import { linkOnsetsToShockwaves } from "./mapping/onsetsMapping";
 
 (async () => {
   // Create a new application
@@ -63,7 +62,6 @@ const STARLING_LAYER = 4;
   app.stage.addChild(debugGraphics);
 
   const grid = new Grid(tileTexture, app.screen.width, app.screen.height, debugGraphics);
-  linkOnsetsToShockwaves(app, grid); // onsets 
   grid.gridContainer.zIndex = BACKGROUND_LAYER;
   app.stage.addChild(grid.gridContainer);
 
@@ -99,9 +97,9 @@ const STARLING_LAYER = 4;
       starling.spriteContainer.container.zIndex = STARLING_LAYER;
       app.stage.addChild(starling.spriteContainer.container);
     }
-    //else if (currentClickMode === ClickMode.SHOCKWAVE) {
-    //  grid.createShockwave(clickPos);
-    //}
+    else if (currentClickMode === ClickMode.SHOCKWAVE) {
+      grid.createShockwave(clickPos);
+    }
   });
 
   let insectTicker = 0;
