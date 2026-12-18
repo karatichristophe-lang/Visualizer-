@@ -4,7 +4,7 @@
 import Meyda from "meyda";
 
 export const BUFFER_SIZE = 512; // ~10.6 ms at 48 kHz for tighter kick/hi-hat transients
-export const KICK_LOWPASS_HZ = 110;
+export const KICK_LOWPASS_HZ = 250;
 export const HIHAT_HIGHPASS_HZ = 7000;
 
 export const features = {

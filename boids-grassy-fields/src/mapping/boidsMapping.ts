@@ -44,12 +44,12 @@ const HIGH_ZCR_MIN = 40;
 const LOW_FAST_MS = 15;
 const LOW_BASELINE_MS = 400;
 const LOW_MIN_RANGE = 0.04;
-const LOW_ABS_MIN = 0.05;
-const LOW_SPIKE_THRESHOLD = 0.38;
-const LOW_PULSE_COOLDOWN_MS = 450;
+const LOW_ABS_MIN = 0.03;
+const LOW_SPIKE_THRESHOLD = 0.25;
+const LOW_PULSE_COOLDOWN_MS = 220;
 const BASS_SPRING_STIFFNESS = 95;
 const BASS_SPRING_DAMPING = 19.5;
-const BASS_KICK_IMPULSE = 12;
+const BASS_KICK_IMPULSE = 22;
 
 const DEFAULT_MOOD = 0.0; // Base/default = deep blue (low centroid)
 
