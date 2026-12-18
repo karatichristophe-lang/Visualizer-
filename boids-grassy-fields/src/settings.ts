@@ -1,8 +1,8 @@
 export const Settings = {
-    INSECT_TICK_RATE: 150, // Time between spawning new insects
+    INSECT_TICK_RATE: 10, // Time between spawning new insects
     INSECT_LIFETIME_MIN: 1000, // minimum lifetime of an insect in ticks
     INSECT_LIFETIME_MAX: 3000, // maximum lifetime of an insect in ticks
-    INSECT_SPEED: 0.05, // movespeed of an insect
+    INSECT_SPEED: 0.1, // movespeed of an insect
     INSECT_CHANCE_TO_MOVE: 0.005, // chance for an insect to move randomly each tick
     INSECT_CHANCE_TO_DUPLICATE: 0.0005, // chance for an insect to spawn a new insect each tick
     INSECT_CHANCE_TO_BLINK: 0.0005, // chance for an insect to blink each tick
@@ -15,8 +15,8 @@ export const Settings = {
     INSECT_GRID_CELL_SIZE: 32, // size of each cell in the insect grid for spatial partitioning
 
     STARLING_SPAWN_RANDOMLY: true, // Whether to spawn starlings randomly over time
-    STARLING_TICK_RATE: 1000, // Time between spawning new starlings
-    STARLING_MAX_AMOUNT: 25, // Maximum number of starlings allowed on the screen
+    STARLING_TICK_RATE: 200, // Time between spawning new starlings
+    STARLING_MAX_AMOUNT: 60, // Maximum number of starlings allowed on the screen
     STARLING_SIZE_SCALE: 0.4, // Scale of the starling sprite
     STARLING_CRUISE_SPEED: 1.5, // Cruise speed of the starling
     STARLING_MAX_SPEED_FACTOR: 1.1, // Factor to multiply the cruise speed by to get the maximum speed
@@ -34,10 +34,10 @@ export const Settings = {
 
     STARLING_GROUP_MERGE_DISTANCE: 50, // Distance within which two starling groups will merge
     STARLING_GROUP_DEADZONE_RADIUS_PERCENTAGE: 0.4, // Percentage of the group's radius that defines the deadzone for cohesion
-    STARLING_GROUP_MAX_SIZE: 10, // Maximum number of starlings in a group before it stops merging with other groups
+    STARLING_GROUP_MAX_SIZE: 20, // Maximum number of starlings in a group before it stops merging with other groups
 
     SHOCKWAVE_COOLDOWN: 100, // Time in ticks before another shockwave can be created
-    SHOCKWAVE_DURATION: 400, // Time in ticks for a shockwave is active
+    SHOCKWAVE_DURATION: 100, // Time in ticks for a shockwave is active
     SHOCKWAVE_WIDTH: 4, // Width of the shockwave stroke
     SHOCKWAVE_SPEED: 2.5, // Speed at which the shockwave expands
     SHOCKWAVE_TILE_ANIMATION_DURATION: 70, // Duration in ticks for the tile animation when a shockwave passes through

@@ -16,7 +16,8 @@ export class Insect {
     private hasBlinkedRecently: boolean = false;
     private originalColor: PIXI.ColorSource;
     private originalColorComponents: ColorComponents;
-    private blinkColorComponents: ColorComponents = getColorComponents(Theme.insectBlink);
+    private blinkColorComponents: ColorComponents = { r: 255, g: 255, b: 255 }; // Blink toward pure white
+    private blinkStrength: number = 1; // Scales whiteness, brightness, and size with audio energy
     private isDying = false; // Flag to indicate if the insect is in the process of dying (fading out)
     private isDead = false; // Flag to indicate if the insect is dead and should be removed
 
@@ -40,12 +41,13 @@ export class Insect {
         this.originalColor = randomColor;
         this.originalColorComponents = getColorComponents(randomColor.toString());
         this.sprite.tint = randomColor;
+        this.sprite.alpha = 0.65; // Slightly softer at rest so white high-energy flashes pop clearly
         this.sprite.x = xPos;
         this.sprite.y = yPos;
     }
 
     private calculateLifetime(): number {
-        return Settings.INSECT_LIFETIME_MIN + Math.random() * (Settings.INSECT_LIFETIME_MAX - Settings.INSECT_LIFETIME_MIN)
+        return Settings.INSECT_LIFETIME_MIN + Math.random() * (Settings.INSECT_LIFETIME_MAX - Settings.INSECT_LIFETIME_MIN);
     }
 
     private steerRandomly() {
@@ -53,7 +55,7 @@ export class Insect {
         this.velocity.add(direction);
     }
 
-    update(blinks: Blink[]) {
+    update(blinks: Blink[], highGlow: number = 0, triggerAudioBlink: boolean = false) {
         if (this.isDying) {
             this.dyingTimeLeft--;
             this.sprite.alpha = this.dyingTimeLeft / Settings.INSECT_DYING_TIME; // Fade out effect
@@ -64,7 +66,7 @@ export class Insect {
             return; // Exit early if the insect is dying, no further updates needed
         }
 
-        const nearestValidBlink = this.handleBlink(blinks);
+        const nearestValidBlink = this.handleBlink(blinks, triggerAudioBlink, highGlow);
         if (nearestValidBlink) {
             const directionToBlink = vectorSub(nearestValidBlink, this.position);
             directionToBlink.normalize();
@@ -80,29 +82,51 @@ export class Insect {
         this.sprite.x = this.position.x;
         this.sprite.y = this.position.y;
 
-        this.lifetime--
+        this.lifetime--;
         if (this.lifetime <= 0) {
             this.isDying = true;
         }
     }
 
-    private handleBlink(blinks: Blink[]): Vector | null {
+    private handleBlink(blinks: Blink[], triggerAudioBlink: boolean, highGlow: number): Vector | null {
         var nearestValidBlinkPosition: Vector | null = null;
+        // Boost curve so mid-to-high treble energy creates a strong, visible white flare
+        const energy = Math.min(1, Math.pow(Math.max(0, highGlow), 0.7));
+
         if (this.hasBlinkedRecently) {
             this.blinkCooldownLeft--;
+            
+            if (triggerAudioBlink) {
+            this.blinkCooldownLeft = Settings.INSECT_BLINK_COOLDOWN;
+             this.blinkStrength = 0.45 + energy * 0.55;
+            }
             if (this.blinkCooldownLeft <= 0) {
+                // Return to the insect's original random color when the blink finishes
                 this.sprite.tint = this.originalColor;
+                this.sprite.alpha = 0.65;
+                this.sprite.scale.set(1);
                 this.hasBlinkedRecently = false;
                 this.blinkCooldownLeft = Settings.INSECT_BLINK_COOLDOWN;
             } else {
                 const blinkProgress = 1 - (this.blinkCooldownLeft / Settings.INSECT_BLINK_COOLDOWN);
-                const flashAmount = 1 - blinkProgress; // Amount of blink color to mix in (1 at start, 0 at end)
+                // Fade from the blink's peak strength back toward the current audio shimmer
+                const flashAmount = Math.max((1 - blinkProgress) * this.blinkStrength, energy * 0.85);
                 const { r, g, b } = mixColors(this.originalColorComponents, this.blinkColorComponents, flashAmount);
 
                 this.sprite.tint = (r << 16) | (g << 8) | b;
+                this.sprite.alpha = 0.65 + flashAmount * 0.35;
+                this.sprite.scale.set(1 + flashAmount * 0.9);
             }
         } else {
+            // Continuous shimmer: more high energy blends the random color closer to white and swells size
+            const idleFlash = energy * 0.85;
+            const { r, g, b } = mixColors(this.originalColorComponents, this.blinkColorComponents, idleFlash);
+            this.sprite.tint = (r << 16) | (g << 8) | b;
+            this.sprite.alpha = 0.65 + idleFlash * 0.35;
+            this.sprite.scale.set(1 + idleFlash * 0.75);
+
             var wantsToBlinkSelf = Math.random() <= Settings.INSECT_CHANCE_TO_BLINK;
+            var wantsToBlinkFromAudio = triggerAudioBlink 
             var wantsToBlinkFromNearby = false;
             for (const blink of blinks) {
                 const distanceToBlink = vectorDistance(this.position, blink.position);
@@ -116,9 +140,14 @@ export class Insect {
                 }
             }
 
-            if (wantsToBlinkSelf || wantsToBlinkFromNearby) {
-                // do the blink
-                this.sprite.tint = Theme.insectBlink;
+            if (wantsToBlinkSelf || wantsToBlinkFromNearby || wantsToBlinkFromAudio) {
+                // Higher audio energy produces a stronger, whiter, larger blink (0.45 at low energy -> 1.0 at peak)
+                this.blinkStrength = 0.45 + energy * 0.55;
+                const { r, g, b } = mixColors(this.originalColorComponents, this.blinkColorComponents, this.blinkStrength);
+
+                this.sprite.tint = (r << 16) | (g << 8) | b;
+                this.sprite.alpha = 0.65 + this.blinkStrength * 0.35;
+                this.sprite.scale.set(1 + this.blinkStrength * 0.9);
                 this.hasBlinkedRecently = true;
                 blinks.push(createBlink(this.position));
             }

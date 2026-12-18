@@ -14,9 +14,12 @@ export class Starling {
     private static readonly ALIGNMENT_FORCE = Settings.STARLING_ALIGN_FORCE * Starling.CRUISE_SPEED;
     private static readonly AVOID_FORCE = Settings.STARLING_AVOID_FORCE * Starling.CRUISE_SPEED;
     private static readonly BORDER_AVOID_FORCE = Settings.STARLING_BORDER_AVOID_FORCE * Starling.CRUISE_SPEED;
+    private static readonly BASS_PULSE_RADIUS_SCALE = 0.55; // Perpendicular expand/contract amount
+    private static readonly BASS_PULSE_SMOOTHING = 0.15;    // Lower = smoother/softer, higher = snappier
 
     public spriteContainer: StarlingSpriteContainer;
     private shimmerProgress: number = -1;
+    private smoothPulseOffset: Vector = zeroVector(); // <-- CHANGED (2D smoothed perpendicular offset)
     public position: Vector;
     public velocity: Vector;
     private acceleration: Vector;
@@ -59,12 +62,22 @@ export class Starling {
     }
 
 
-    steer(starlings: Starling[], groupVelocity: Vector, groupCenter: Vector, groupRadius: number) {
+    steer(
+        starlings: Starling[],
+        groupVelocity: Vector,
+        groupCenter: Vector,
+        groupRadius: number,
+        speedMultiplier: number = 1,
+        bassPulse: number = 0
+    ) {
         this.avoidForce = zeroVector();
         this.alignmentForce = zeroVector();
         this.borderAvoidForce = zeroVector();
         this.cohesionForce = zeroVector();
         this.shouldExceedCruiseSpeed = false;
+
+        const cruiseSpeed = Starling.CRUISE_SPEED * speedMultiplier;
+        const maxSpeed = Starling.MAX_SPEED * speedMultiplier;
 
         for (const other of starlings) {
             if (other === this) continue;
@@ -82,18 +95,18 @@ export class Starling {
 
         if (groupVelocity.length > 0) {
             groupVelocity.normalize();
-            groupVelocity.scale(Starling.CRUISE_SPEED); // Scale to max speed
+            groupVelocity.scale(cruiseSpeed); // Scale to current cruise speed
             this.alignmentForce = vectorSub(groupVelocity, this.velocity);
         }
 
         this.borderAvoidForce = this.computeBorderAvoidanceForce();
-        this.borderAvoidForce.limit(Starling.BORDER_AVOID_FORCE); // Limit the border avoidance force
+        this.borderAvoidForce.limit(Starling.BORDER_AVOID_FORCE * speedMultiplier); // Limit the border avoidance force
         this.applyForce(this.borderAvoidForce);
 
-        this.avoidForce.limit(Starling.AVOID_FORCE); // Limit the avoidance force
+        this.avoidForce.limit(Starling.AVOID_FORCE * speedMultiplier); // Limit the avoidance force
         this.applyForce(this.avoidForce);
 
-        this.alignmentForce.limit(Starling.ALIGNMENT_FORCE); // Limit the alignment force
+        this.alignmentForce.limit(Starling.ALIGNMENT_FORCE * speedMultiplier); // Limit the alignment force
         this.applyForce(this.alignmentForce);
 
         this.cohesionForce = this.computeCohesionForce(groupCenter, groupRadius);
@@ -104,13 +117,13 @@ export class Starling {
 
         // Gradually increase velocity if no other forces are acting and below cruise speed
         var noOtherForces = this.avoidForce.length === 0 && this.alignmentForce.length === 0 && this.borderAvoidForce.length === 0;
-        if (noOtherForces && this.velocity.length < Starling.CRUISE_SPEED) {
+        if (noOtherForces && this.velocity.length < cruiseSpeed) {
             const thrust = new Vector(this.velocity.x, this.velocity.y);
             thrust.limit(Settings.STARLING_SPEED_UP_SCALAR);
             this.applyForce(thrust);
         }
 
-        this.updatePosition();
+        this.updatePosition(cruiseSpeed, maxSpeed, groupCenter, groupVelocity, bassPulse); // <-- CHANGED
     }
 
     private computeBorderAvoidanceForce(): Vector {
@@ -180,17 +193,42 @@ export class Starling {
         this.acceleration.add(force);
     }
 
-    private updatePosition() {
+    private updatePosition(cruiseSpeed: number, maxSpeed: number, groupCenter: Vector, groupVelocity: Vector, bassPulse: number) { // <-- CHANGED
         this.velocity.add(this.acceleration);
-        const speedLimit = this.shouldExceedCruiseSpeed ? Starling.MAX_SPEED : Starling.CRUISE_SPEED;
-        if (!this.shouldExceedCruiseSpeed && this.velocity.length > Starling.CRUISE_SPEED) {
+        const speedLimit = this.shouldExceedCruiseSpeed ? maxSpeed : cruiseSpeed;
+        if (!this.shouldExceedCruiseSpeed && this.velocity.length > cruiseSpeed) {
             // Smoothly bleed off sprint speed once back inside the deadzone
             this.velocity.scale(0.98);
         }
         this.velocity.limit(speedLimit);
         this.position.add(this.velocity);
 
-        this.spriteContainer.setPosition(this.position);
+        // Expand/contract flock perpendicular to its flight direction with smoothing // <-- CHANGED
+        const dir = groupVelocity.length > 0.001 ? groupVelocity : this.velocity; // <-- ADDED
+        let targetOffsetX = 0; // <-- ADDED
+        let targetOffsetY = 0; // <-- ADDED
+
+        if (dir.length > 0.001) { // <-- ADDED
+            const perpX = -dir.y / dir.length; // <-- ADDED
+            const perpY = dir.x / dir.length;  // <-- ADDED
+
+            const dx = this.position.x - groupCenter.x; // <-- ADDED
+            const dy = this.position.y - groupCenter.y; // <-- ADDED
+            const lateralDist = dx * perpX + dy * perpY; // <-- ADDED
+
+            const pulseDist = lateralDist * bassPulse * Starling.BASS_PULSE_RADIUS_SCALE; // <-- ADDED
+            targetOffsetX = perpX * pulseDist; // <-- ADDED
+            targetOffsetY = perpY * pulseDist; // <-- ADDED
+        } // <-- ADDED
+
+        this.smoothPulseOffset.x += (targetOffsetX - this.smoothPulseOffset.x) * Starling.BASS_PULSE_SMOOTHING; // <-- CHANGED
+        this.smoothPulseOffset.y += (targetOffsetY - this.smoothPulseOffset.y) * Starling.BASS_PULSE_SMOOTHING; // <-- CHANGED
+        const renderPos = new Vector( // <-- CHANGED
+            this.position.x + this.smoothPulseOffset.x, // <-- CHANGED
+            this.position.y + this.smoothPulseOffset.y  // <-- CHANGED
+        ); // <-- CHANGED
+
+        this.spriteContainer.setPosition(renderPos);
         const targetAngle = Math.atan2(this.velocity.y, this.velocity.x);
         this.spriteContainer.setRotation(targetAngle);
 

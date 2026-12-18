@@ -3,33 +3,38 @@
 
 import Meyda from "meyda";
 
-// to figure out a good buffer size
-export const BUFFER_SIZE = 1024;
+export const BUFFER_SIZE = 512; // ~10.6 ms at 48 kHz for tighter kick/hi-hat transients
+export const KICK_LOWPASS_HZ = 110;
+export const HIHAT_HIGHPASS_HZ = 7000;
 
-/** The latest values. Read it from anywhere, e.g. inside a render loop. */
 export const features = {
   running: false,
-  // Meyda "loudness": perceptual loudness (Bark bands). 
-  loudness: 0,
-  // Meyda "spectralCentroid" (Hz): the brightness of the sound.
-  spectralCentroid: 0,
+  loudness: 0,         // Overall Bark loudness (starling speed multiplier)
+  spectralCentroid: 0, // Brightness (Hz)
+  spectralFlatness: 0, // High-branch flatness (0..1)
+  zcr: 0,              // High-branch zero-crossing rate
+  lowFreqEnergy: 0,    // Linear RMS after 110 Hz low-pass (kicks)
+  highFreqEnergy: 0,   // Linear RMS after 7000 Hz high-pass (hi-hats)
 };
 
 export type Features = typeof features;
 
 let audioContext: AudioContext | null = null;
 let stream: MediaStream | null = null;
-let analyzer: ReturnType<typeof Meyda.createMeydaAnalyzer> | null = null;
+let mainAnalyzer: ReturnType<typeof Meyda.createMeydaAnalyzer> | null = null;
+let lowAnalyzer: ReturnType<typeof Meyda.createMeydaAnalyzer> | null = null;
+let highAnalyzer: ReturnType<typeof Meyda.createMeydaAnalyzer> | null = null;
 const listeners = new Set<(f: Readonly<Features>) => void>();
-
 
 export function onFeatures(listener: (f: Readonly<Features>) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
+function emitFeatures() {
+  listeners.forEach((listener) => listener(features));
+}
 
- // Ask the browser to share a screen / window / tab and start measuring its audio.
 export async function startFeatureExtraction(): Promise<void> {
   if (features.running) return;
 
@@ -43,8 +48,6 @@ export async function startFeatureExtraction(): Promise<void> {
     systemAudio: "include",
   };
   const display = await navigator.mediaDevices.getDisplayMedia(options);
-
-  // stops video sharing right away.
   display.getVideoTracks().forEach((track) => track.stop());
 
   const audioTracks = display.getAudioTracks();
@@ -60,45 +63,91 @@ export async function startFeatureExtraction(): Promise<void> {
   audioContext = new AudioContext();
   await audioContext.resume();
 
-  // Only the audio goes into the Web Audio graph.
   const source = audioContext.createMediaStreamSource(new MediaStream(audioTracks));
-
   const sampleRate = audioContext.sampleRate;
 
-  analyzer = Meyda.createMeydaAnalyzer({
-    audioContext: audioContext,
-    source: source,
+  // Kick branch: 110 Hz low-pass (unconnected from destination so playback stays untouched)
+  const lowpass = audioContext.createBiquadFilter();
+  lowpass.type = "lowpass";
+  lowpass.frequency.value = KICK_LOWPASS_HZ;
+  lowpass.Q.value = 1.0;
+  source.connect(lowpass);
+
+  // Hi-hat branch: 7000 Hz high-pass
+  const highpass = audioContext.createBiquadFilter();
+  highpass.type = "highpass";
+  highpass.frequency.value = HIHAT_HIGHPASS_HZ;
+  highpass.Q.value = 0.7;
+  source.connect(highpass);
+
+  mainAnalyzer = Meyda.createMeydaAnalyzer({
+    audioContext,
+    source,
     bufferSize: BUFFER_SIZE,
     featureExtractors: ["loudness", "spectralCentroid"],
     callback: (f: { loudness?: { total: number }; spectralCentroid?: number }) => {
       features.loudness = f.loudness ? f.loudness.total : 0;
-
-      // the centroid is given in FFT bins; one bin is sampleRate / bufferSize Hz.
-      // On silence Meyda returns NaN, here it retuns 0 in that case.
       const bins = f.spectralCentroid;
       features.spectralCentroid =
         bins !== undefined && Number.isFinite(bins) ? (bins * sampleRate) / BUFFER_SIZE : 0;
-
-      listeners.forEach((listener) => listener(features));
+      emitFeatures();
     },
   });
-  analyzer.start();
+
+  lowAnalyzer = Meyda.createMeydaAnalyzer({
+    audioContext,
+    source: lowpass,
+    bufferSize: BUFFER_SIZE,
+    featureExtractors: ["rms"],
+    callback: (f: { rms?: number }) => {
+      features.lowFreqEnergy = typeof f.rms === "number" && Number.isFinite(f.rms) ? f.rms : 0;
+      emitFeatures();
+    },
+  });
+
+  highAnalyzer = Meyda.createMeydaAnalyzer({
+    audioContext,
+    source: highpass,
+    bufferSize: BUFFER_SIZE,
+    featureExtractors: ["rms", "spectralFlatness", "zcr"],
+    callback: (f: { rms?: number; spectralFlatness?: number; zcr?: number }) => {
+      features.highFreqEnergy = typeof f.rms === "number" && Number.isFinite(f.rms) ? f.rms : 0;
+      features.spectralFlatness =
+        typeof f.spectralFlatness === "number" && Number.isFinite(f.spectralFlatness)
+          ? f.spectralFlatness
+          : 0;
+      features.zcr = typeof f.zcr === "number" && Number.isFinite(f.zcr) ? f.zcr : 0;
+      emitFeatures();
+    },
+  });
+
+  mainAnalyzer.start();
+  lowAnalyzer.start();
+  highAnalyzer.start();
   features.running = true;
 
-  // "Stop sharing"
   audioTracks[0].addEventListener("ended", () => stopFeatureExtraction());
 }
 
-// Stop measuring 
 export function stopFeatureExtraction(): void {
-  analyzer?.stop();
-  analyzer = null;
+  mainAnalyzer?.stop();
+  lowAnalyzer?.stop();
+  highAnalyzer?.stop();
+  mainAnalyzer = null;
+  lowAnalyzer = null;
+  highAnalyzer = null;
+
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
   void audioContext?.close();
   audioContext = null;
+
   features.running = false;
   features.loudness = 0;
   features.spectralCentroid = 0;
-  listeners.forEach((listener) => listener(features));
+  features.spectralFlatness = 0;
+  features.zcr = 0;
+  features.lowFreqEnergy = 0;
+  features.highFreqEnergy = 0;
+  emitFeatures();
 }
