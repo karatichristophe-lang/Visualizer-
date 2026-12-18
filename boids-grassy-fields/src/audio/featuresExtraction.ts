@@ -105,5 +105,7 @@ export function stopFeatureExtraction(): void {
   screen?.stop();
   screen = null;
   Object.assign(features, initialFeatures);
+  features.waveform.fill(0);
+  features.spectrum.fill(0);
   notify();
 }
