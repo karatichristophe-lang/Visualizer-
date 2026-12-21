@@ -1,7 +1,7 @@
 // lorenz visualiser settings: one place to tune the look and the audio links
 // (the equations, sizes and start points of each attractor are in systems.ts)
 
-export const lorenzSettings = {
+export const attractorSettings = {
   // simulation
   pointsPerSecond: 720, // 12 points per frame at 60 fps
   trailLength: 1800, // points kept before the oldest one disappears

@@ -1,4 +1,4 @@
-<!-- to run:  http://localhost:8080/featuresTest.html --> 
+<!-- to run:  http://localhost:8080/audio/tools/ --> 
 
 <!doctype html>
 <html lang="en">
@@ -44,17 +44,17 @@
 
       let mod;
       try {
-        const path = "/src/audio/featuresExtraction.ts";
+        const path = "/audio/featuresExtraction.ts";
         mod = await import(/* @vite-ignore */ path);
         status.textContent = 'Click Start, pick a Chrome tab and tick "Also share tab audio".';
         status.className = "ok";
       } catch (e) {
         status.textContent =
-          "Could not load /src/audio/featuresExtraction.ts\n" +
-          "Check that the file is in src/audio/ and is named exactly featuresExtraction.ts\n\n" + e.message;
+          "Could not load /audio/featuresExtraction.ts\n" +
+          "Check that the file is in audio/ and is named exactly featuresExtraction.ts\n\n" + e.message;
       }
 
-      const { createFeatureVisuals } = await import("/src/audio/featuresVisuals.ts");
+      const { createFeatureVisuals } = await import("/audio/tools/featuresVisuals.ts");
       const drawVisuals = createFeatureVisuals();
 
       if (mod) {

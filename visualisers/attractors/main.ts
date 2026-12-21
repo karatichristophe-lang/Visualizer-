@@ -4,8 +4,8 @@ import { Application } from "pixi.js";
 import { Attractor } from "./attractor";
 import { systems } from "./systems";
 import { TrailView } from "./trailView";
-import { linkAudioToAttractor } from "./mapping/lorenzMapping";
-import { createAudioButton } from "./ui/audioButton";
+import { linkAudioToAttractor } from "./mapping/attractorMapping";
+import { createAudioButton } from "../../ui/audioButton";
 import { createSystemSelect } from "./ui/systemSelect";
 
 (async () => {

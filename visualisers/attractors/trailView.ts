@@ -2,7 +2,7 @@
 
 import { Color, Container, Graphics } from "pixi.js";
 import type { Attractor } from "./attractor";
-import { lorenzSettings as s } from "./settings";
+import { attractorSettings as s } from "./settings";
 
 // hue (0-359) to colour, computed once
 const makeColours = (saturation: number) =>

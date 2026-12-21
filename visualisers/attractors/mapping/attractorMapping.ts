@@ -1,9 +1,9 @@
 // audio features -> attractor controls
 //   loudness -> simulation speed, brightness of the sound -> colour cycling speed, onset -> colour jump
 
-import { features, onFeatures } from "../../audio/featuresExtraction";
+import { features, onFeatures } from "../../../audio/featuresExtraction";
 import type { Attractor } from "../attractor";
-import { lorenzSettings as s } from "../settings";
+import { attractorSettings as s } from "../settings";
 
 // helpers
 const lerp = (range: readonly [number, number], t: number) => range[0] + (range[1] - range[0]) * t;

@@ -2,7 +2,7 @@
 import type { Application } from "pixi.js";
 import { Grid } from "../main classes/grid";
 import { Vector } from "../auxilliary files/vector";
-import { onFeatures } from "../audio/featuresExtraction";
+import { onFeatures } from "../../../audio/featuresExtraction";
 
 const HISTORY_SIZE = 20;
 const MIN_HISTORY_SIZE = 5;
