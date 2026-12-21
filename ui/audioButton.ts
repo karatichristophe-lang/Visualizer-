@@ -1,6 +1,6 @@
 // start / stop audio button, shared by the visualisers
 
-import { features, onFeatures, startFeatureExtraction, stopFeatureExtraction } from "../../audio/featuresExtraction";
+import { features, onFeatures, startFeatureExtraction, stopFeatureExtraction } from "../audio/featuresExtraction";
 
 export function createAudioButton(): () => void {
   // button

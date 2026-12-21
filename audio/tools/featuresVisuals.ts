@@ -1,7 +1,7 @@
 // live plots like the librosa onset tutorial: waveform, log-frequency spectrogram (dB) and onset envelope
 // each plot scrolls left by one pixel column per analysis frame, black on white
 
-import type { Features } from "./featuresExtraction";
+import type { Features } from "../featuresExtraction";
 
 const rangeDb = 80; // spectrogram dynamic range below the recent peak
 const silenceFloor = 1; // spectrum peak never goes below this, so silence stays white

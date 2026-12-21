@@ -1,7 +1,7 @@
 // mapping of boids to audio features
 
 import type { Application } from "pixi.js";
-import { features, startFeatureExtraction, stopFeatureExtraction } from "../audio/featuresExtraction";
+import { features, startFeatureExtraction, stopFeatureExtraction } from "../../../audio/featuresExtraction";
 
 // for the moment ugly loudness to background colour mapping test
 

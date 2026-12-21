@@ -1,6 +1,6 @@
 // attractor: the trail of the latest points of the chosen system
 
-import { lorenzSettings as s } from "./settings";
+import { attractorSettings as s } from "./settings";
 import { systems, type System } from "./systems";
 
 export class Attractor {
