@@ -16,27 +16,33 @@ export class TrailView {
   private head = new Graphics();
   private angle = 0;
 
+  // controls, changed by the audio mapping
+  rotationSpeed: number = s.rotationSpeed; // radians per second
+  widthScale = 1; // width of the trail and head
+  zoom = 1; // size of the whole drawing
+
   constructor(private attractor: Attractor) {
     this.container.addChild(this.trail, this.head);
   }
 
   update(deltaMS: number, width: number, height: number): void {
     const a = this.attractor;
-    if (a.length < 2) {
+    const count = a.shown;
+    if (count < 2) {
       this.trail.clear();
       this.head.clear();
       return;
     }
 
     // slow rotation around the vertical axis
-    this.angle += (s.rotationSpeed * deltaMS) / 1000;
+    this.angle += (this.rotationSpeed * deltaMS) / 1000;
     const cos = Math.cos(this.angle);
     const sin = Math.sin(this.angle);
 
     // everything scales with the window
     const { centre, scale: unit } = a.system;
     const size = Math.min(width, height) / 600;
-    const scale = unit * size;
+    const scale = unit * size * this.zoom;
     this.container.position.set(width / 2, height / 2 + s.verticalOffset * size);
 
     // 3d point to screen
@@ -49,16 +55,16 @@ export class TrailView {
     let y = screenY(a.index(0));
     this.trail.moveTo(x, y);
 
-    for (let i = 1; i < a.length; i++) {
+    for (let i = 1; i < count; i++) {
       const point = a.index(i);
       x = screenX(point);
       y = screenY(point);
       this.trail.lineTo(x, y);
 
-      if (i % s.segmentsPerStroke === 0 || i === a.length - 1) {
-        const age = i / a.length; // 0 = oldest, 1 = newest
+      if (i % s.segmentsPerStroke === 0 || i === count - 1) {
+        const age = i / count; // 0 = oldest, 1 = newest
         this.trail.stroke({
-          width: (0.6 + age * 2.2) * size,
+          width: (0.6 + age * 2.2) * size * this.widthScale,
           color: trailColours[Math.floor(a.hue[point]) % 360],
           alpha: Math.pow(age, 1.8),
           cap: "round",
@@ -69,10 +75,10 @@ export class TrailView {
     }
 
     // bright dot at the newest point
-    const newest = a.index(a.length - 1);
+    const newest = a.index(count - 1);
     this.head
       .clear()
-      .circle(x, y, (s.headSize / 2) * size)
+      .circle(x, y, (s.headSize / 2) * size * this.widthScale)
       .fill({ color: headColours[Math.floor(a.hue[newest]) % 360], alpha: 0.9 });
   }
 }
