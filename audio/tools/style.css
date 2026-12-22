@@ -1,0 +1,60 @@
+/* audio analysis test page */
+
+:root { --ink: #0e0e0e; --card: #161616; --line: #2d2d2d; --text: #e6e6e6; --dim: #8a8a8a; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 1.6rem clamp(1rem, 3vw, 2.6rem) 3rem; background: var(--ink); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+canvas { display: block; width: 100%; height: auto; }
+
+/* header: title, buttons, status */
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 1.4rem; }
+h1 { margin: 0 1rem 0 0; font-size: 1.25rem; font-weight: 600; }
+button { font: inherit; padding: 0.45rem 1rem; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+button:hover { border-color: var(--dim); }
+#status { flex-basis: 100%; min-height: 1.4em; color: #ff8a8a; white-space: pre-wrap; }
+#status.ok { color: var(--dim); }
+
+/* sections and panels */
+main { display: grid; gap: 1rem; }
+#instruments { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; }
+#signals { display: grid; gap: 1rem; }
+.card { min-width: 0; padding: 1rem 1.1rem 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+.card h2 { margin: 0 0 0.7rem; font-size: 0.95rem; font-weight: 500; color: var(--dim); }
+
+/* instrument layout: 12 columns */
+.harmony { grid-column: span 4; }
+.tempo { grid-column: span 3; }
+.levels { grid-column: span 5; }
+.hits { grid-column: span 3; }
+.stereo { grid-column: span 4; }
+.energy { grid-column: span 5; }
+@media (max-width: 1100px) { .harmony, .tempo, .levels, .hits, .stereo, .energy { grid-column: span 6; } }
+@media (max-width: 700px) { .harmony, .tempo, .levels, .hits, .stereo, .energy { grid-column: span 12; } }
+.harmony canvas, .tempo canvas { max-width: 320px; margin: 0 auto; }
+
+/* readouts under an instrument */
+.readouts { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin-top: 0.6rem; color: var(--dim); font-size: 0.85rem; }
+.readouts b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* hit pads */
+.hits { display: flex; flex-direction: column; }
+.pads { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 0.6rem; }
+.pad { display: flex; flex-direction: column; justify-content: space-between; min-height: 64px; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 4px; color: var(--dim);
+  background: rgba(255, 255, 255, calc(var(--level, 0) * 0.35)); }
+.pad span { color: var(--text); }
+.pad b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* band marks on the spectrogram */
+.plot { position: relative; }
+.mark { position: absolute; left: 0; right: 0; pointer-events: none; }
+.mark.edge { border-top: 1px dashed rgba(255, 255, 255, 0.5); }
+.mark.name { right: auto; left: 8px; padding: 0 5px; transform: translateY(-50%); background: rgba(14, 14, 14, 0.75); border-radius: 2px; font-size: 0.75rem; color: var(--text); }
+
+/* time zoom of the plots */
+.zoom { display: flex; align-items: center; gap: 0.4rem; color: var(--dim); }
+.zoom button { padding: 0.2rem 0.7rem; }
+.zoom button.on { border-color: var(--text); color: var(--text); }
+
+/* freeze and look back */
+.zoom .freeze { margin-left: 1rem; }
+.scrubbable { cursor: grab; touch-action: pan-y; }
+.scrubbable:active { cursor: grabbing; }

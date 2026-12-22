@@ -13,12 +13,12 @@ const minFreq = 40;
 const maxFreq = 16000;
 
 // first bin of each log-spaced band: band i covers bins edges[i] to edges[i + 1] - 1
-function makeBandEdges(sampleRate: number, bufferSize: number): number[] {
+function makeBandEdges(sampleRate: number, bufferSize: number, lowFreq: number, highFreq: number): number[] {
   const binHz = sampleRate / bufferSize;
   const lastBin = bufferSize / 2;
-  const topFreq = Math.min(maxFreq, sampleRate / 2);
-  const edges = [1]; // bin 0 is dc, skipped
-  for (let f = minFreq; ; ) {
+  const topFreq = Math.min(highFreq, sampleRate / 2);
+  const edges = [Math.max(1, Math.round(lowFreq / binHz))]; // bin 0 is dc, skipped
+  for (let f = lowFreq; ; ) {
     f *= Math.pow(2, 1 / bandsPerOctave);
     const bin = Math.max(edges[edges.length - 1] + 1, Math.round(f / binHz));
     if (f > topFreq || bin >= lastBin) break;
@@ -29,8 +29,9 @@ function makeBandEdges(sampleRate: number, bufferSize: number): number[] {
 }
 
 // one detector per audio source: call update() with every meyda amplitudeSpectrum
-export function createOnsetsDetector(sampleRate: number, bufferSize: number) {
-  const edges = makeBandEdges(sampleRate, bufferSize);
+// lowFreq and highFreq limit it to a frequency range, for example the bass only
+export function createOnsetsDetector(sampleRate: number, bufferSize: number, lowFreq = minFreq, highFreq = maxFreq) {
+  const edges = makeBandEdges(sampleRate, bufferSize, lowFreq, highFreq);
   const bandCount = edges.length - 1;
   const frameSec = bufferSize / sampleRate;
   const memory = 1 - Math.exp(-frameSec / memorySec);

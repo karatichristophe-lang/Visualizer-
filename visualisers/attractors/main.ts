@@ -20,7 +20,7 @@ import { createSystemSelect } from "./ui/systemSelect";
   app.stage.addChild(view.container);
 
   // audio
-  const mapping = linkAudioToAttractor(attractor);
+  const mapping = linkAudioToAttractor(attractor, view);
 
   // controls: audio button and attractor drop-down
   createAudioButton();

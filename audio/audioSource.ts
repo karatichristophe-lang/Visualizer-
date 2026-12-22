@@ -8,7 +8,7 @@ export type ScreenAudio = {
 };
 
 export async function captureScreenAudio(onEnded: () => void): Promise<ScreenAudio> {
-  // raw audio, no browser processing (systemAudio is missing from the dom types, so it lives in a variable)
+  // raw audio, no browser processing 
   const options = {
     video: true,
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },

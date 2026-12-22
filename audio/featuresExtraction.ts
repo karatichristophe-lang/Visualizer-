@@ -5,6 +5,12 @@ import Meyda from "meyda";
 import type { MeydaFeaturesObject } from "meyda";
 import { createOnsetsDetector } from "./onsetsDetector";
 import { captureScreenAudio, type ScreenAudio } from "./audioSource";
+import { createAnalysers, harmonySize, stereoSize } from "./analysers";
+import { createBands, emptyBands } from "./bands";
+import { createHarmony, emptyHarmony } from "./harmony";
+import { createRhythm, emptyRhythm } from "./rhythm";
+import { createDynamics, emptyDynamics } from "./dynamics";
+import { createStereo, emptyStereo } from "./stereo";
 
 // at 44.1 kHz, 1024 samples is about 23 ms, so roughly 43 analysis frames per second
 export const bufferSize = 1024;
@@ -16,11 +22,18 @@ const initialFeatures = {
   spectralCentroid: 0, // hz
   onset: false,
   onsetStrength: 0,
+  onsetThreshold: 0, // the strength an onset has to beat, it follows the music
   onsetCount: 0,
+  sampleRate: 0, // hz, set when the audio starts
   waveform: new Float32Array(bufferSize),
   spectrum: new Float32Array(bufferSize / 2),
+  bands: emptyBands(), // bass, mid, treble levels and their onsets
+  harmony: emptyHarmony(), // chroma, dominant note and hue, key
+  rhythm: emptyRhythm(), // bpm and beat
+  dynamics: emptyDynamics(), // intensity and build
+  stereo: emptyStereo(), // position of each band, width
 };
-export const features = { ...initialFeatures };
+export const features = structuredClone(initialFeatures);
 export type Features = typeof features;
 
 // state of the current session
@@ -39,14 +52,25 @@ function notify(): void {
   listeners.forEach((listener) => listener(features));
 }
 
+// back to the default values, as new objects so nothing is shared with the defaults
+function resetFeatures(): void {
+  Object.assign(features, structuredClone(initialFeatures));
+}
+
 // handling invalid feature values
 function finiteOrZero(value: number | undefined): number {
   return value !== undefined && Number.isFinite(value) ? value : 0;
 }
 
 // processing each Meyda frame
-function makeFrameHandler(sampleRate: number) {
+function makeFrameHandler(sampleRate: number, readAnalysers: ReturnType<typeof createAnalysers>) {
+  const frameSec = bufferSize / sampleRate;
   const detector = createOnsetsDetector(sampleRate, bufferSize);
+  const bands = createBands(features.bands, sampleRate, bufferSize);
+  const harmony = createHarmony(features.harmony, sampleRate, harmonySize, frameSec);
+  const rhythm = createRhythm(features.rhythm, 1 / frameSec);
+  const dynamics = createDynamics(features.dynamics, frameSec);
+  const stereo = createStereo(features.stereo, sampleRate, stereoSize, frameSec);
 
   return (frame: Partial<MeydaFeaturesObject>) => {
     //loudness:
@@ -59,7 +83,19 @@ function makeFrameHandler(sampleRate: number) {
     // onsets:
     features.onset = frame.amplitudeSpectrum ? detector.update(frame.amplitudeSpectrum): false;
     features.onsetStrength = frame.amplitudeSpectrum ? finiteOrZero(detector.strength) : 0;
+    features.onsetThreshold = frame.amplitudeSpectrum ? finiteOrZero(detector.threshold) : 0;
     if (features.onset) features.onsetCount++;
+
+    // bass, mid, treble and their onsets:
+    if (frame.amplitudeSpectrum) bands(frame.amplitudeSpectrum);
+    // tempo and beat:
+    rhythm(features.onsetStrength);
+    // intensity and build:
+    dynamics(features.loudness);
+    // notes, key and stereo, from the extra analysers:
+    const channels = readAnalysers();
+    harmony(channels.monoDb);
+    stereo(channels);
 
     // notify listeners of the updated features:
     notify();
@@ -73,6 +109,8 @@ export async function startFeatureExtraction(): Promise<void> {
 
   try {
     screen = await captureScreenAudio(stopFeatureExtraction);
+    resetFeatures();
+    features.sampleRate = screen.audioContext.sampleRate;
 
     analyzer = Meyda.createMeydaAnalyzer({
       audioContext: screen.audioContext,
@@ -84,11 +122,11 @@ export async function startFeatureExtraction(): Promise<void> {
         "amplitudeSpectrum",
         "buffer"
       ],
-      callback: makeFrameHandler(screen.audioContext.sampleRate),
+      callback: makeFrameHandler(screen.audioContext.sampleRate, createAnalysers(screen.audioContext, screen.source)),
     });
     analyzer.start();
 
-    Object.assign(features, initialFeatures, { running: true });
+    features.running = true;
   } catch (error) {
     screen?.stop();
     screen = null;
@@ -104,8 +142,6 @@ export function stopFeatureExtraction(): void {
   analyzer = null;
   screen?.stop();
   screen = null;
-  Object.assign(features, initialFeatures);
-  features.waveform.fill(0);
-  features.spectrum.fill(0);
+  resetFeatures();
   notify();
 }
